@@ -14,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 import webbrowser
 from . import VERSION
 from .converter import convert_one
+from .ollama import list_models, summarize_markdown, DEFAULT_MODEL
 from .paths import default_output, source_items
 from .updates import latest_versions, RELEASES, installed_engine_version
 
@@ -232,6 +233,7 @@ class Studio:
         self.save_preview_btn = ttk.Button(preview_bar, text="Save edits", style="Y.TButton", command=self._save_preview, state="disabled")
         self.save_preview_btn.pack(side="right")
         ttk.Button(preview_bar, text="Copy", style="Y.TButton", command=self._copy_preview).pack(side="right", padx=(0, 8))
+        ttk.Button(preview_bar, text="Summarize", style="Y.TButton", command=self._summarize_preview).pack(side="right", padx=(0, 8))
 
         editor_box = tk.Frame(right, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
         editor_box.pack(fill="both", expand=True)
@@ -331,6 +333,27 @@ class Studio:
         self.root.clipboard_clear()
         self.root.clipboard_append(content)
         self.status.set("Copied Markdown to clipboard")
+
+    def _summarize_preview(self) -> None:
+        content = self.editor.get("1.0", "end-1c").strip()
+        if not content:
+            messagebox.showinfo("Local summary", "Convert or open a Markdown document first.")
+            return
+        if not messagebox.askyesno(
+            "Optional local AI (Ollama)",
+            "Send the previewed Markdown to your local Ollama server (127.0.0.1:11434)?\n\n"
+            "Local AI is disabled by default and no data leaves your device.",
+        ):
+            return
+        self.status.set("Summarizing locally with Ollama...")
+
+        def _run() -> None:
+            models = list_models(enabled=True)
+            model = models[0] if models else DEFAULT_MODEL
+            res = summarize_markdown(content, enabled=True, model=model)
+            self.events.put(("ollama", (model, res)))
+
+        threading.Thread(target=_run, daemon=True).start()
 
     def add_sources(self, paths: list[Path]) -> None:
         if self.busy:
@@ -521,6 +544,14 @@ class Studio:
                         webbrowser.open(RELEASES)
                 elif kind == "error":
                     messagebox.showerror("Update check", str(payload))
+                elif kind == "ollama":
+                    model, res = payload
+                    if res.ok:
+                        self.status.set(f"Local summary ready ({model})")
+                        messagebox.showinfo(f"Local summary ({model})", res.text)
+                    else:
+                        self.status.set("Local Ollama unavailable")
+                        messagebox.showinfo("Local summary", res.error)
         except queue.Empty:
             pass
         if self.root.winfo_exists():

@@ -5,6 +5,7 @@ arch="$(uname -m)"
 [ "$arch" = "arm64" ] || [ "$arch" = "x86_64" ] || { echo "Unsupported CPU arch: $arch"; exit 1; }
 app="dist/YasoraMarkdownStudio.app"
 [ -d "$app" ] || { echo "Missing frozen app"; exit 1; }
+rm -rf build/dmg
 mkdir -p dist/release build/dmg
 cp -R "$app" build/dmg/
 ln -s /Applications build/dmg/Applications

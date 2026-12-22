@@ -1,13 +1,44 @@
 name: Build all platform installers (draft release only)
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  verify:
+    name: Fast CI verification (Python & Android unit tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python syntax and unit tests
+        run: |
+          python -m compileall -q src scripts run_studio.py tests
+          python -m unittest discover -s tests -v
+          bash -n packaging/macos/*.sh packaging/linux/*.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Android SDK platform
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Android unit tests
+        working-directory: android
+        run: gradle --no-daemon :app:testDebugUnitTest
+
   desktop:
     name: Desktop ${{ matrix.label }}
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -36,8 +67,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-desktop.txt
           python -c "import tkinter, markitdown, PyInstaller; print('Python GUI and engine imports OK')"
-      - name: Run source unit tests
-        run: python -m unittest discover -s tests -v
+      - name: Run source unit tests and syntax check
+        run: |
+          python -m compileall -q src scripts run_studio.py tests
+          python -m unittest discover -s tests -v
       - name: Generate macOS icon
         if: runner.os == 'macOS'
         run: bash packaging/macos/create_icns.sh
@@ -72,8 +105,10 @@ jobs:
           path: dist/release/*
           if-no-files-found: error
           retention-days: 30
+
   android:
     name: Android APK (separate limited engine)
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -122,6 +157,7 @@ jobs:
           name: yasora-Android
           path: dist/release/*.apk
           if-no-files-found: error
+
   draft-release:
     name: Stage GitHub draft prerelease
     if: startsWith(github.ref, 'refs/tags/v')
@@ -158,4 +194,3 @@ jobs:
             macOS Gatekeeper may warn for unsigned apps; Windows SmartScreen may warn.
             Android uses a separate limited offline converter, not Microsoft's Python engine.
             Android APK signing requires persistent keystore secrets for upgrade continuity.
-            Verify install, conversion, updater, licensing and uninstall on each native OS before making this release public.

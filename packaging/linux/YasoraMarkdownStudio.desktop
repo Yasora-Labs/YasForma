@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Yasora Markdown Studio
+Comment=Convert documents to Markdown locally
+Exec=YasoraMarkdownStudio %f
+Icon=yasora-markdown-studio
+Categories=Office;Utility;
+Terminal=false
+MimeType=text/plain;text/html;application/pdf;

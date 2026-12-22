@@ -12,9 +12,10 @@
   - Shared jasmine Glass UI and `unslop` pass applied to desktop and Android interfaces, plus desktop Markdown preview/editor pane.
   - Android `DocumentConverter.java` XML parser compatibility fixed for Android SDK 35; `:app:testDebugUnitTest` and `:app:assembleDebug` passing.
   - macOS `arm64` frozen `.app` and `.dmg` built and verified against all 5 conversion smoke tests (`.html`, `.docx`, `.pptx`, `.xlsx`, `.pdf`).
-- **Stage 2 (In Progress):**
+- **Stage 2 & 3 (Verified locally):**
   - Batch queue management (per-file status, remove, clear completed, retry failed) and graceful drag-and-drop / macOS OpenDocument support.
   - Transitive license inventory (`docs/LICENSES_INVENTORY.md`), `speech_recognition/flac-mac` PyInstaller exclusion, and optional engine evaluation (`docs/OPTIONAL_ENGINES.md`).
+  - Strictly opt-in local-only Ollama connector (`src/yasora_studio/ollama.py`, disabled by default) and upgraded GitHub Actions CI (`verify` + native release matrix) + Linux AppImage spec.
 
 ## Pending Before Public Release
 

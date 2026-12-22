@@ -21,6 +21,7 @@ Proposed rebrand: **Yasora Markdown Studio → YasForma** (pending trademark and
 
 ## Stage 3 — Optional Local AI & Cross-Platform Expansion
 
-- [ ] Optional local Ollama connector for summarization, translation, and document Q&A (strictly opt-in; local-first conversion remains default).
-- [ ] Evaluate iOS PWA / companion architecture and Linux AppImage/Flatpak packaging.
+- [x] Strictly opt-in local Ollama connector (`src/yasora_studio/ollama.py`, disabled by default, localhost-only) with unit tests and preview-bar entry point.
+- [x] Upgrade CI workflows (`verify` fast job on push/PR + native installer matrix) and add Linux AppImage spec (`packaging/linux/AppImage.md`).
+- [ ] Evaluate iOS PWA / companion architecture and full Linux AppImage packaging.
 - [ ] Complete organization-wide release QA, code signing (Authenticode, Apple Developer ID + notarization, persistent Android keystore), and store/privacy compliance gates before any public stable release.
