@@ -57,11 +57,11 @@ Statuses strictly use: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`
 
 | Platform | Implementation | Build | Install | Launch | Functional | Responsive UI | Security | Upgrade / Recovery | Physical Device | Release Readiness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **macOS Apple Silicon (`arm64`)** | PASS | PASS (local `arm64` DMG; CI `macos-15` runner queued in `51043068291`) | NOT TESTED | PASS | PASS (5/5 smoke + 12/12 unit) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | PASS (settings persistence + non-intrusive update check) | PASS (local `arm64` host) | BLOCKED |
-| **macOS Intel (`x86_64`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | NOT TESTED | BLOCKED (no physical Intel Mac) | BLOCKED |
-| **Windows 10/11 (`x64`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | BLOCKED (Authenticode signing) | NOT TESTED | BLOCKED (no physical Windows host) | BLOCKED |
-| **Linux (`amd64` `.deb`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (no physical Linux host) | BLOCKED |
-| **Android (7.0+ APK)** | PASS | PASS (debug APK, CI run `51043068291`) | NOT TESTED | NOT TESTED | PASS (3/3 unit tests in CI) | NOT TESTED | BLOCKED (persistent release keystore) | NOT TESTED | BLOCKED (no physical device / emulator skipped to avoid YasNava conflict) | BLOCKED |
+| **macOS Apple Silicon (`arm64`)** | PASS | PASS (local + CI run `51126332940`) | PASS (local DMG) | PASS | PASS (5/5 smoke + 20/20 unit in CI) | PASS (1040×720, 1200×800) | BLOCKED (Apple Developer ID + notarization) | PASS (settings migration + non-intrusive update check) | PASS (local `arm64` host) | BLOCKED |
+| **macOS Intel (`x86_64`)** | PASS | PASS (CI run `51126332940`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 20/20 unit in CI) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | NOT TESTED | BLOCKED (no physical Intel Mac) | BLOCKED |
+| **Windows 10/11 (`x64`)** | PASS | PASS (CI run `51126332940`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 20/20 unit in CI) | NOT TESTED | BLOCKED (Authenticode signing) | NOT TESTED | BLOCKED (no physical Windows host) | BLOCKED |
+| **Linux (`amd64` `.deb`)** | PASS | PASS (CI run `51126332940`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 20/20 unit in CI) | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (no physical Linux host) | BLOCKED |
+| **Android (7.0+ APK)** | PASS | PASS (debug APK, local + CI run `51126332940`) | PASS (phone emulator) | PASS (phone emulator) | PASS (unit tests in CI + DOCX emulator smoke) | PASS (phone portrait) | BLOCKED (persistent release keystore) | NOT TESTED | BLOCKED (emulator only) | BLOCKED |
 | **iOS / iPadOS** | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
 | **Web** | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
 
@@ -69,7 +69,7 @@ Statuses strictly use: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`
 
 ## 4. Blocked Release Gates
 
-1. **Clean-OS VM / Installer verification:** Native CI builds and frozen 5/5 conversion smoke tests now pass on Windows `x64` (`Setup.exe`), macOS Intel (`x86_64` `.dmg`), Linux `amd64` (`.deb`), and local macOS `arm64` (`.dmg`) (CI run [`51043068291`](https://github.com/Yasora-Labs/YasForma/actions/runs/51043068291)); clean-VM install/launch/uninstall and Windows Explorer context-menu checks remain pending.
+1. **Clean-OS VM / Installer verification:** Native CI builds and frozen 5/5 conversion smoke tests pass on all four desktop targets — Windows `x64` (`Setup.exe`), macOS Intel (`x86_64` `.dmg`), macOS Apple Silicon (`arm64` `.dmg`), and Linux `amd64` (`.deb`) — plus Android debug APK in CI run [`51126332940`](https://github.com/Yasora-Labs/YasForma/actions/runs/51126332940) (`3fc31b0`); clean-VM install/launch/uninstall and Windows Explorer context-menu checks remain pending.
 2. **Code signing & notarization:**
    - Windows: Authenticode certificate.
    - macOS: Apple Developer ID Application certificate + Apple notarization (`notarytool`).
