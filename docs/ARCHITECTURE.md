@@ -3,8 +3,8 @@
 ## Current Implemented Components (0.4.0-alpha)
 
 ```text
-Yasora Markdown Studio (source repo)
-  src/yasora_studio/
+YasForma (source repo)
+  src/yasforma/
     app.py        desktop UI (jasmine Glass theme) + batch queue + Markdown preview/editor + worker/cancellation
     paths.py      recursive discovery + symlink/output-loop exclusion + collision avoidance
     converter.py  single-file atomic conversion via Microsoft MarkItDown convert_local()

@@ -1,4 +1,4 @@
-# Platform Matrix & Acceptance Gate — Yasora Markdown Studio (proposed: YasForma)
+# Platform Matrix & Acceptance Gate — YasForma
 
 **Date:** 2026-12-22 · **App version:** `0.4.0-alpha` · **Desktop engine:** Microsoft MarkItDown `0.1.9`
 
@@ -10,7 +10,7 @@
 
 ### 1.1 Desktop (Windows, macOS, Linux — Microsoft MarkItDown `0.1.9`)
 
-Supported extensions discovered by `src/yasora_studio/paths.py` (`SUPPORTED`):
+Supported extensions discovered by `src/yasforma/paths.py` (`SUPPORTED`):
 
 | Format | Extensions | Status | Notes |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Supported extensions discovered by `src/yasora_studio/paths.py` (`SUPPORTED`):
 
 ### 1.2 Android Companion (Independent Offline Java Converter)
 
-Implemented in `android/app/src/main/java/org/yasoralabs/markitdown/DocumentConverter.java` (20 MB max source size, 8 MB max uncompressed ZIP entry):
+Implemented in `android/app/src/main/java/org/yasoralabs/yasforma/DocumentConverter.java` (20 MB max source size, 8 MB max uncompressed ZIP entry):
 
 | Format | Extensions | Status | Notes |
 | --- | --- | --- | --- |
@@ -75,4 +75,4 @@ Statuses strictly use: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`
    - macOS: Apple Developer ID Application certificate + Apple notarization (`notarytool`).
    - Android: Persistent release keystore configured via GitHub Secrets (never committed).
 3. **Physical device & UI verification:** Clean-OS desktop UI sizing/DPI checks and physical Android device / emulator SAF open/save/share verification.
-4. **Trademark / brand clearance:** YasForma name and trademark availability check before any public rebrand or public release tag.
+4. **Trademark / brand clearance:** YasForma name and trademark availability check (still pending) before any public release tag.

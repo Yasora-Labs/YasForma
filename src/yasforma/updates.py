@@ -29,7 +29,7 @@ def latest_versions(timeout: float = 7) -> dict[str, str]:
     result = {"app_installed": VERSION, "engine_installed": installed_engine_version(), "engine_latest": "unavailable", "app_latest": "unavailable"}
     for key, url in urls.items():
         try:
-            req = Request(url, headers={"User-Agent": "Yasora-Markdown-Studio/0.4 (+https://github.com/Yasora-Labs/YasForma)", "Accept": "application/json"})
+            req = Request(url, headers={"User-Agent": "YasForma/0.4 (+https://github.com/Yasora-Labs/YasForma)", "Accept": "application/json"})
             with urlopen(req, timeout=timeout) as response:
                 data = json.load(response)
             candidate = data["info"]["version"] if key == "engine_latest" else data["tag_name"].lstrip("v")

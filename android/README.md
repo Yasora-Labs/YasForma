@@ -1,4 +1,4 @@
-# Yasora Markdown Studio — Android companion (alpha)
+# YasForma — Android companion (alpha)
 
 Android Studio project (Java 17, AGP 8.9.2, Gradle 8.11.1, compileSdk 35). Independent, on-device conversion component; **not** the full Microsoft Python MarkItDown engine.
 

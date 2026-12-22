@@ -4,7 +4,7 @@
 
 - **No automatic uploads:** Document conversion runs locally on the user's device. Neither desktop nor Android transmits document contents to Yasora-Labs or third-party servers.
 - **No `INTERNET` permission on Android:** `AndroidManifest.xml` declares no network permissions. All Android conversions use Storage Access Framework (SAF) URIs in memory with a 20 MB bounded read limit (`MAX_SOURCE_BYTES`).
-- **Source immutability:** Input files are never modified. Desktop writes outputs atomically to a separate destination directory (default: `~/Documents/Yasora Markdown Studio`) using temporary files and `os.replace()`.
+- **Source immutability:** Input files are never modified. Desktop writes outputs atomically to a separate destination directory (default: `~/Documents/YasForma`) using temporary files and `os.replace()`.
 
 ## Input & Filesystem Safety
 

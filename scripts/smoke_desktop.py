@@ -8,11 +8,11 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 if sys.platform == "darwin":
-    binary = root / "dist/YasoraMarkdownStudio.app/Contents/MacOS/YasoraMarkdownStudio"
+    binary = root / "dist/YasForma.app/Contents/MacOS/YasForma"
 elif os.name == "nt":
-    binary = root / "dist/YasoraMarkdownStudio/YasoraMarkdownStudio.exe"
+    binary = root / "dist/YasForma/YasForma.exe"
 else:
-    binary = root / "dist/YasoraMarkdownStudio/YasoraMarkdownStudio"
+    binary = root / "dist/YasForma/YasForma"
 if not binary.is_file():
     raise RuntimeError(f"Frozen executable was not built: {binary}")
 
@@ -36,24 +36,24 @@ with tempfile.TemporaryDirectory() as folder:
     from reportlab.pdfgen import canvas
 
     html = folder / "sample.html"
-    html.write_text("<h1>Yasora HTML Sample</h1><p>Local extraction</p>", encoding="utf-8")
+    html.write_text("<h1>YasForma HTML Sample</h1><p>Local extraction</p>", encoding="utf-8")
     docx = folder / "sample.docx"
     doc = Document()
-    doc.add_heading("Yasora Word Sample", level=1)
+    doc.add_heading("YasForma Word Sample", level=1)
     doc.save(str(docx))
     pptx = folder / "sample.pptx"
     presentation = Presentation()
     slide = presentation.slides.add_slide(presentation.slide_layouts[5])
-    slide.shapes.title.text = "Yasora Slide Sample"
+    slide.shapes.title.text = "YasForma Slide Sample"
     presentation.save(str(pptx))
     xlsx = folder / "sample.xlsx"
     book = Workbook()
-    book.active["A1"] = "Yasora Spreadsheet Sample"
+    book.active["A1"] = "YasForma Spreadsheet Sample"
     book.save(str(xlsx))
     pdf = folder / "sample.pdf"
     c = canvas.Canvas(str(pdf))
-    c.drawString(90, 680, "Yasora PDF Sample")
+    c.drawString(90, 680, "YasForma PDF Sample")
     c.save()
-    for source, token in [(html,"Yasora HTML Sample"), (docx,"Yasora Word Sample"), (pptx,"Yasora Slide Sample"), (xlsx,"Yasora Spreadsheet Sample"), (pdf,"Yasora PDF Sample")]:
+    for source, token in [(html,"YasForma HTML Sample"), (docx,"YasForma Word Sample"), (pptx,"YasForma Slide Sample"), (xlsx,"YasForma Spreadsheet Sample"), (pdf,"YasForma PDF Sample")]:
         test_one(source, token)
 print("PASS: all five bundled conversion smoke tests completed")

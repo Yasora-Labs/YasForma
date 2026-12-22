@@ -1,4 +1,4 @@
-package org.yasoralabs.markitdown;
+package org.yasoralabs.yasforma;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView header = new TextView(this);
-        header.setText("Yasora Markdown Studio");
+        header.setText("YasForma");
         header.setTextSize(20);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setTextColor(COLOR_TEXT);

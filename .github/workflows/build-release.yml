@@ -89,7 +89,7 @@ jobs:
             choco install innosetup --yes --no-progress
           }
           if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup was not installed' }
-          & $iscc 'packaging\windows\YasoraStudio.iss'
+          & $iscc 'packaging\windows\YasForma.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed: $LASTEXITCODE" }
       - name: macOS DMG packaging
         if: runner.os == 'macOS'
@@ -103,7 +103,7 @@ jobs:
           python -m pip freeze > "dist/release/dependencies-${{ matrix.label }}.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: yasora-${{ matrix.label }}
+          name: yasforma-${{ matrix.label }}
           path: dist/release/*
           if-no-files-found: error
           retention-days: 30
@@ -135,8 +135,8 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/yasora-release.jks"
-            echo "YASORA_KEYSTORE_PATH=$RUNNER_TEMP/yasora-release.jks" >> "$GITHUB_ENV"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/yasforma-release.jks"
+            echo "YASORA_KEYSTORE_PATH=$RUNNER_TEMP/yasforma-release.jks" >> "$GITHUB_ENV"
             echo "YASORA_KEYSTORE_PASSWORD=$KEYSTORE_PASS" >> "$GITHUB_ENV"
             echo "YASORA_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
             echo "YASORA_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
@@ -152,13 +152,13 @@ jobs:
         run: |
           mkdir -p dist/release
           if [ -n "${YASORA_KEYSTORE_PATH:-}" ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk dist/release/Yasora-Studio-Android-signed.apk
+            cp android/app/build/outputs/apk/release/app-release.apk dist/release/YasForma-Android-signed.apk
           else
-            cp android/app/build/outputs/apk/debug/app-debug.apk dist/release/Yasora-Studio-Android-DEBUG.apk
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/release/YasForma-Android-DEBUG.apk
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: yasora-Android
+          name: yasforma-Android
           path: dist/release/*.apk
           if-no-files-found: error
 
@@ -172,7 +172,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: yasora-*
+          pattern: yasforma-*
           merge-multiple: true
           path: release
       - name: Validate all five installer files exist
@@ -180,10 +180,10 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh release
-          test -f release/Yasora-Studio-Windows-x64-Setup.exe
-          test -f release/Yasora-Studio-macOS-arm64.dmg
-          test -f release/Yasora-Studio-macOS-x86_64.dmg
-          test -f release/Yasora-Studio-Linux-amd64.deb
+          test -f release/YasForma-Windows-x64-Setup.exe
+          test -f release/YasForma-macOS-arm64.dmg
+          test -f release/YasForma-macOS-x86_64.dmg
+          test -f release/YasForma-Linux-amd64.deb
           compgen -G 'release/*.apk' > /dev/null
           (cd release && sha256sum * > SHA256SUMS.txt)
       - uses: softprops/action-gh-release@v2

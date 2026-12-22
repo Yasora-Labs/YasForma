@@ -1,4 +1,4 @@
-# Claude Independent Review Handoff — Yasora Markdown Studio 0.4.0-alpha
+# Claude Independent Review Handoff — YasForma 0.4.0-alpha
 
 Date: 2026-11-06. Requested: a genuine *multi-platform open-source product* published by **Yasora-Labs**, providing self-contained Windows `.exe`, macOS Apple Silicon / Intel `.dmg`, Debian/Ubuntu `.deb`, Android `.apk`, branding, install UX, shell integration and update checks. No reliance on system Python/uv or VS Code for end users. Default output in Documents.
 

@@ -3,10 +3,10 @@ plugins {
 }
 
 android {
-    namespace 'org.yasoralabs.markitdown'
+    namespace 'org.yasoralabs.yasforma'
     compileSdk 35
     defaultConfig {
-        applicationId 'org.yasoralabs.markitdown'
+        applicationId 'org.yasoralabs.yasforma'
         minSdk 24
         targetSdk 35
         versionCode 4

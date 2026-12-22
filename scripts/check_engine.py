@@ -10,7 +10,7 @@ pin = re.search(r"markitdown\[all\]==([\d.]+)", (root / "requirements-desktop.tx
 if not pin:
     raise SystemExit("Missing pinned engine version")
 installed = pin.group(1)
-req = Request("https://pypi.org/pypi/markitdown/json", headers={"User-Agent": "YasoraStudio-EngineWatch/1.0"})
+req = Request("https://pypi.org/pypi/markitdown/json", headers={"User-Agent": "YasForma-EngineWatch/1.0"})
 with urlopen(req, timeout=15) as response:
     latest = json.load(response)["info"]["version"]
 def triple(s):

@@ -1,6 +1,6 @@
 # Optional Local Engines — Feasibility & Size Evaluation
 
-Evaluated on macOS `arm64` host (`2026-12-22`) to guide Stage 2–3 expansion without bloating the base installer (`Yasora-Studio-macOS-arm64.dmg` ~169 MB) or requiring paid APIs.
+Evaluated on macOS `arm64` host (`2026-12-22`) to guide Stage 2–3 expansion without bloating the base installer (`YasForma-macOS-arm64.dmg` ~169 MB) or requiring paid APIs.
 
 | Engine / Tool | Host Version | Installed Size (Cellar / Footprint) | License | Feasibility & Recommendation |
 | --- | --- | --- | --- | --- |
