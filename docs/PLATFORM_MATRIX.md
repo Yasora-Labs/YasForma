@@ -57,11 +57,11 @@ Statuses strictly use: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`
 
 | Platform | Implementation | Build | Install | Launch | Functional | Responsive UI | Security | Upgrade / Recovery | Physical Device | Release Readiness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **macOS Apple Silicon (`arm64`)** | PASS | PASS | NOT TESTED | PASS | PASS (5/5 smoke + 12/12 unit) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | PASS (settings persistence + non-intrusive update check) | PASS (local `arm64` host) | BLOCKED |
-| **macOS Intel (`x86_64`)** | PASS | BLOCKED (no local `x86_64` runner; CI job pending) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | NOT TESTED | BLOCKED (no Intel Mac) | BLOCKED |
-| **Windows 10/11 (`x64`)** | PASS | BLOCKED (no local Windows runner; CI job pending) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (Authenticode signing) | NOT TESTED | BLOCKED (no Windows host) | BLOCKED |
-| **Linux (`amd64` `.deb`)** | PASS | BLOCKED (no local Linux runner; CI job pending) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (no Linux host) | BLOCKED |
-| **Android (7.0+ APK)** | PASS | PASS (debug APK) | NOT TESTED | NOT TESTED | PASS (3/3 unit tests) | NOT TESTED | BLOCKED (persistent release keystore) | NOT TESTED | BLOCKED (no physical device / emulator skipped to avoid YasNava conflict) | BLOCKED |
+| **macOS Apple Silicon (`arm64`)** | PASS | PASS (local `arm64` DMG; CI `macos-15` runner queued in `51043068291`) | NOT TESTED | PASS | PASS (5/5 smoke + 12/12 unit) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | PASS (settings persistence + non-intrusive update check) | PASS (local `arm64` host) | BLOCKED |
+| **macOS Intel (`x86_64`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | BLOCKED (Apple Developer ID + notarization) | NOT TESTED | BLOCKED (no physical Intel Mac) | BLOCKED |
+| **Windows 10/11 (`x64`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | BLOCKED (Authenticode signing) | NOT TESTED | BLOCKED (no physical Windows host) | BLOCKED |
+| **Linux (`amd64` `.deb`)** | PASS | PASS (CI run `51043068291`) | NOT TESTED | PASS (CI frozen binary) | PASS (5/5 smoke + 12/12 unit in CI) | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED (no physical Linux host) | BLOCKED |
+| **Android (7.0+ APK)** | PASS | PASS (debug APK, CI run `51043068291`) | NOT TESTED | NOT TESTED | PASS (3/3 unit tests in CI) | NOT TESTED | BLOCKED (persistent release keystore) | NOT TESTED | BLOCKED (no physical device / emulator skipped to avoid YasNava conflict) | BLOCKED |
 | **iOS / iPadOS** | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
 | **Web** | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
 
@@ -69,7 +69,7 @@ Statuses strictly use: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`
 
 ## 4. Blocked Release Gates
 
-1. **Native CI / VM runners:** Windows `x64` (`Setup.exe`), macOS Intel (`x86_64` `.dmg`), and Linux `amd64` (`.deb`) builds and clean-VM install/uninstall tests have not been executed yet.
+1. **Clean-OS VM / Installer verification:** Native CI builds and frozen 5/5 conversion smoke tests now pass on Windows `x64` (`Setup.exe`), macOS Intel (`x86_64` `.dmg`), Linux `amd64` (`.deb`), and local macOS `arm64` (`.dmg`) (CI run [`51043068291`](https://github.com/Yasora-Labs/YasForma/actions/runs/51043068291)); clean-VM install/launch/uninstall and Windows Explorer context-menu checks remain pending.
 2. **Code signing & notarization:**
    - Windows: Authenticode certificate.
    - macOS: Apple Developer ID Application certificate + Apple notarization (`notarytool`).
