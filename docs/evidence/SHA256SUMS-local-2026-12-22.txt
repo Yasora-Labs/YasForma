@@ -1,0 +1,2 @@
+df0b0515a182468cca0a2c570fd102661d72755972a490308647e514b995c7e0  dist/release/Yasora-Studio-macOS-arm64.dmg
+456b0449967198102500c6aee230a1f44f7f5c05342545fb361d1bd2647b4e86  android/app/build/outputs/apk/debug/app-debug.apk

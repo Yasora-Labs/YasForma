@@ -25,6 +25,20 @@ def resolve_destination(destination: Path, policy: str = "skip") -> Path | None:
         index += 1
 
 
+_ZIP_EXT = {".docx", ".pptx", ".xlsx", ".epub", ".zip"}
+
+
+def check_well_formed(source: Path) -> None:
+    """Reject corrupt binary files; MarkItDown would otherwise silently emit the raw bytes as text."""
+    ext = source.suffix.lower()
+    with source.open("rb") as handle:
+        head = handle.read(1024)
+    if ext in _ZIP_EXT and not head.startswith(b"PK"):
+        raise ValueError(f"Malformed {ext} file (not a valid ZIP container): {source.name}")
+    if ext == ".pdf" and b"%PDF-" not in head:
+        raise ValueError(f"Malformed PDF file (missing %PDF header): {source.name}")
+
+
 def convert_one(
     source: Path,
     destination: Path,
@@ -39,6 +53,7 @@ def convert_one(
         raise ValueError(f"Not a regular local file: {source}")
     if source.resolve() == destination.resolve(strict=False):
         raise ValueError("Source and output must be different")
+    check_well_formed(source)
     policy = collision_policy if collision_policy is not None else ("overwrite" if overwrite else "skip")
     target = resolve_destination(destination, policy)
     if target is None:
