@@ -4,7 +4,7 @@
 
 - `python -m unittest discover -s tests -v`: 4/4 tests passed (recursive paths, output loops, filename collisions, atomic write/skip/overwrite, invalid source).
 - `javac DocumentConverter.java StandaloneSmoke.java` and `java org.yasoralabs.yasforma.StandaloneSmoke`: 6/6 Java converter smoke checks passed.
-- `python -m compileall -q src scripts run_studio.py`: passed.
+- `python -m compileall -q src scripts run_yasforma.py`: passed.
 - `bash -n packaging/macos/*.sh packaging/linux/*.sh`: passed.
 - YAML workflow basic parse and source manifest checks: passed.
 

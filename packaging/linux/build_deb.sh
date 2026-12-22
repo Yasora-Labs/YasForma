@@ -28,5 +28,5 @@ Categories=Office;Utility;
 Terminal=false
 MimeType=text/plain;text/html;application/pdf;
 DESKTOP
-cp src/yasforma/assets/studio.png "$package/usr/share/icons/hicolor/256x256/apps/yasforma.png"
+cp src/yasforma/assets/yasforma.png "$package/usr/share/icons/hicolor/256x256/apps/yasforma.png"
 dpkg-deb --root-owner-group --build "$package" "dist/release/YasForma-Linux-amd64.deb"

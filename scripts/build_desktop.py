@@ -6,9 +6,9 @@ from pathlib import Path
 import PyInstaller.__main__
 
 root = Path(__file__).resolve().parents[1]
-icon = root / "src" / "yasforma" / "assets" / ("studio.ico" if sys.platform == "win32" else "studio.icns")
+icon = root / "src" / "yasforma" / "assets" / ("yasforma.ico" if sys.platform == "win32" else "yasforma.icns")
 args = [
-    str(root / "run_studio.py"), "--noconfirm", "--clean", "--onedir", "--windowed",
+    str(root / "run_yasforma.py"), "--noconfirm", "--clean", "--onedir", "--windowed",
     "--name", "YasForma", "--paths", str(root / "src"),
     "--distpath", str(root / "dist"), "--workpath", str(root / "build"),
     "--specpath", str(root / "build"),

@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         headerParams.bottomMargin = dp(16);
 
         ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.studio_icon);
+        icon.setImageResource(R.drawable.yasforma_icon);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         iconParams.rightMargin = dp(12);
         headerRow.addView(icon, iconParams);
