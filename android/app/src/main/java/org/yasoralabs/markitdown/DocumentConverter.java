@@ -104,14 +104,23 @@ public final class DocumentConverter {
     private static Document parseXml(byte[] bytes) throws Exception {
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setNamespaceAware(true);
+        f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         f.setFeature("http://xml.org/sax/features/external-general-entities", false);
         f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
         f.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         f.setXIncludeAware(false);
         f.setExpandEntityReferences(false);
-        f.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        f.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        // Android's libcore XMLConstants omits JAXP 1.5 accessExternal* constants; apply when supported.
+        for (String prop : new String[]{
+                "http://javax.xml.XMLConstants/property/accessExternalDTD",
+                "http://javax.xml.XMLConstants/property/accessExternalSchema"
+        }) {
+            try {
+                f.setAttribute(prop, "");
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         return f.newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
     }
     private static List<Element> elements(Document doc, String local) {

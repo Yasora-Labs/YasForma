@@ -2,9 +2,9 @@
 
 **Open-source, cross-platform graphical document conversion — powered by Microsoft's [MarkItDown](https://github.com/microsoft/markitdown) on Windows, macOS and Linux.**
 
-**Product:** Yasora-Labs · **App version:** 0.4.0-alpha · **Bundled desktop engine target:** MarkItDown 0.1.9 · **License:** MIT (application code). Independent project; not affiliated with or endorsed by Microsoft.
+**Product:** Yasora-Labs · **App version:** 0.4.0-alpha (proposed future rebrand: *YasForma*, pending name/trademark review) · **Bundled desktop engine target:** MarkItDown 0.1.9 · **License:** MIT (application code). Independent project; not affiliated with or endorsed by Microsoft.
 
-> **Release status (6 Nov 2026):** Source release candidate. The GitHub Actions build pipeline is included, but actual Windows/macOS/Linux native build, installation, signing, notarization and Android device tests have not yet run in this conversation. No release installer is asserted to exist until the workflow succeeds. Do not publish a public stable release before the checklist passes.
+> **Release status (22 Dec 2026):** Stage 1 source and local macOS arm64 / Android debug builds verified. Windows, macOS Intel, Linux `.deb` native builds, code signing, Apple notarization, and physical device QA remain pending before any public stable release. Do not publish a public stable release before the checklist passes.
 
 ## What users get after a verified GitHub build
 
@@ -18,7 +18,7 @@
 
 ### Desktop features
 
-- Native-looking GUI: choose files or folders, convert folders recursively, view progress and errors, choose output destination, cancel after the current file, optionally overwrite converted files.
+- Jasmine Glass UI with batch queue and live Markdown preview/editor: choose files or folders, convert folders recursively, inspect and edit converted Markdown, view progress and logs, choose output destination, cancel after the current file, and optionally overwrite converted files.
 - First-run default output: `~/Documents/Yasora Markdown Studio` (Windows: `%USERPROFILE%\Documents\Yasora Markdown Studio`; path can be changed).
 - Fully local conversions by default. The bundled MarkItDown library performs the conversion; the app does not upload user documents. Cloud-supported MarkItDown extras may require explicitly configured third-party cloud services.
 - Retains original extensions in generated names (`report.pdf.md`, `report.docx.md`) to avoid output collisions. Input documents are never modified.
@@ -61,4 +61,8 @@ For Android, use Android Studio or the Gradle/GitHub workflow from `android/`. T
 - Output can contain private text from source documents; review before uploading to chatbots or GitHub. User documents are not committed to this project.
 - macOS and Windows unsigned releases can trigger OS security warnings. Do not bypass those warnings for third-party distribution; publish properly signed packages.
 
-See [Architecture](docs/ARCHITECTURE.md), [release checklist](docs/RELEASE_CHECKLIST.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
+See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [Project Status](docs/PROJECT_STATUS.md), [Security](docs/SECURITY.md), [Toolchain](docs/TOOLCHAIN.md), [Release Checklist](docs/RELEASE_CHECKLIST.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
+
+## Engineering note
+
+Development uses AI-assisted engineering tools alongside human design, review, and testing. Verified development tools are documented in [docs/TOOLCHAIN.md](docs/TOOLCHAIN.md).

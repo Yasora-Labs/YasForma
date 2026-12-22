@@ -1,6 +1,7 @@
 """Cross-platform desktop UI for the locally bundled MarkItDown engine."""
 from __future__ import annotations
 import argparse
+import math
 from pathlib import Path
 import os
 import queue
@@ -15,27 +16,54 @@ from .converter import convert_one
 from .paths import default_output, source_items
 from .updates import latest_versions, RELEASES, installed_engine_version
 
-BG = "#111827"
-PANEL = "#1e293b"
-TEXT = "#f1f5f9"
-MUTED = "#b6c4d5"
-TEAL = "#14b8a6"
+# Jasmine Glass UI palette (cool studio ink neutrals + warm jasmine ivory & gold accent)
+BG = "#111317"
+SURFACE = "#181B21"
+RAISED = "#20242C"
+BORDER = "#2B303B"
+TEXT = "#F2F0EB"
+SECONDARY = "#A8ADB8"
+MUTED = "#787E8C"
+ACCENT = "#EAE4D7"
+ACCENT_HOVER = "#FAF7F2"
+ACCENT_TEXT = "#111317"
+GOLD = "#C89B3C"
+EDITOR_BG = "#14171D"
+
+
+def _ui_font() -> str:
+    if sys.platform == "darwin":
+        return "SF Pro Text"
+    if sys.platform == "win32":
+        return "Segoe UI"
+    return "DejaVu Sans"
+
+
+def _mono_font() -> str:
+    if sys.platform == "darwin":
+        return "Menlo"
+    if sys.platform == "win32":
+        return "Consolas"
+    return "DejaVu Sans Mono"
 
 
 class Studio:
     def __init__(self, root: tk.Tk, initial_path: str | None = None):
         self.root = root
         self.sources: list[Path] = []
+        self.output_map: dict[str, Path] = {}
         self.events: queue.Queue = queue.Queue()
         self.cancel = threading.Event()
         self.busy = False
+        self.active_preview: Path | None = None
         self.output = tk.StringVar(value=str(default_output()))
         self.overwrite = tk.BooleanVar(value=False)
-        self.status = tk.StringVar(value="Ready — your documents stay on your device")
-        self.counter = tk.StringVar(value="No files selected")
+        self.status = tk.StringVar(value="Ready — conversions run locally on your device")
+        self.counter = tk.StringVar(value="0 selected")
+        self.preview_title = tk.StringVar(value="Markdown preview")
         self.root.title(f"Yasora Markdown Studio {VERSION}")
-        self.root.geometry("900x650")
-        self.root.minsize(670, 510)
+        self.root.geometry("1040x700")
+        self.root.minsize(780, 560)
         self.root.configure(bg=BG)
         self._icon()
         self._build()
@@ -57,74 +85,208 @@ class Studio:
             except tk.TclError:
                 pass
 
+    def _draw_jasmine_mark(self, parent: tk.Widget) -> tk.Canvas:
+        canvas = tk.Canvas(parent, width=32, height=32, bg=BG, highlightthickness=0)
+        canvas.create_oval(2, 2, 30, 30, fill=SURFACE, outline=BORDER, width=1)
+        cx, cy = 16.0, 16.0
+        for i in range(5):
+            angle = math.radians(-90 + i * 72)
+            px = cx + 6.5 * math.cos(angle)
+            py = cy + 6.5 * math.sin(angle)
+            canvas.create_oval(px - 3.2, py - 3.2, px + 3.2, py + 3.2, fill=TEXT, outline="")
+        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=GOLD, outline="")
+        return canvas
+
     def _build(self) -> None:
+        ui = _ui_font()
+        mono = _mono_font()
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure("Y.TFrame", background=BG)
-        style.configure("Y.TLabel", background=BG, foreground=TEXT, font=("Segoe UI", 10))
-        style.configure("Muted.TLabel", background=BG, foreground=MUTED, font=("Segoe UI", 10))
-        style.configure("Title.TLabel", background=BG, foreground=TEXT, font=("Segoe UI", 20, "bold"))
-        style.configure("Y.TButton", background=PANEL, foreground=TEXT, padding=(13, 9), borderwidth=0, font=("Segoe UI", 10))
-        style.map("Y.TButton", background=[("active", "#31445f"), ("disabled", "#263243")], foreground=[("disabled", "#8b97a6")])
-        style.configure("Accent.TButton", background=TEAL, foreground="#052e2b", padding=(17, 10), borderwidth=0, font=("Segoe UI", 10, "bold"))
-        style.map("Accent.TButton", background=[("active", "#5eead4"), ("disabled", "#276a68")])
-        style.configure("Y.TEntry", padding=7)
-        style.configure("Y.Horizontal.TProgressbar", background=TEAL, troughcolor=PANEL, thickness=9)
-        style.configure("Y.Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT, rowheight=28, borderwidth=0, font=("Segoe UI", 9))
-        style.configure("Y.Treeview.Heading", background="#29384e", foreground=TEXT, padding=7)
-        style.map("Y.Treeview", background=[("selected", "#315c67")])
-        frame = ttk.Frame(self.root, style="Y.TFrame", padding=(23, 20))
-        frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="Yasora Markdown Studio", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(frame, text=f"Powered by Microsoft MarkItDown · Installed engine {installed_engine_version()} · Local conversion", style="Muted.TLabel").pack(anchor="w", pady=(1, 15))
+        style.configure("Card.TFrame", background=SURFACE)
+        style.configure("Y.TLabel", background=BG, foreground=TEXT, font=(ui, 10))
+        style.configure("Secondary.TLabel", background=BG, foreground=SECONDARY, font=(ui, 10))
+        style.configure("Muted.TLabel", background=BG, foreground=MUTED, font=(ui, 9))
+        style.configure("CardMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
+        style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 16, "bold"))
+        style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 8), borderwidth=0, font=(ui, 10))
+        style.map("Y.TButton", background=[("active", "#2A303B"), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
+        style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 8), borderwidth=0, font=(ui, 10, "bold"))
+        style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", "#3A3D45")], foreground=[("disabled", MUTED)])
+        style.configure("Y.TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=8)
+        style.configure("Y.Horizontal.TProgressbar", background=GOLD, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=GOLD, darkcolor=GOLD, thickness=6)
+        style.configure("Y.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT, rowheight=28, borderwidth=0, font=(ui, 9))
+        style.configure("Y.Treeview.Heading", background=RAISED, foreground=SECONDARY, borderwidth=0, padding=(8, 6), font=(ui, 9, "bold"))
+        style.map("Y.Treeview", background=[("selected", "#2A303B")], foreground=[("selected", TEXT)])
+        style.configure("Y.TPanedwindow", background=BG)
 
-        actions = ttk.Frame(frame, style="Y.TFrame")
+        root_frame = ttk.Frame(self.root, style="Y.TFrame", padding=(24, 20))
+        root_frame.pack(fill="both", expand=True)
+
+        # Header with flat jasmine blossom mark
+        header = ttk.Frame(root_frame, style="Y.TFrame")
+        header.pack(fill="x", pady=(0, 16))
+        self._draw_jasmine_mark(header).pack(side="left", padx=(0, 12))
+        title_col = ttk.Frame(header, style="Y.TFrame")
+        title_col.pack(side="left", fill="x", expand=True)
+        ttk.Label(title_col, text="Yasora Markdown Studio", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(
+            title_col,
+            text=f"Local conversion · MarkItDown {installed_engine_version()}",
+            style="Secondary.TLabel",
+        ).pack(anchor="w", pady=(2, 0))
+        ttk.Button(header, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
+
+        # Main split workspace: left queue & controls, right Markdown preview/editor
+        panes = ttk.Panedwindow(root_frame, orient="horizontal", style="Y.TPanedwindow")
+        panes.pack(fill="both", expand=True)
+
+        left = ttk.Frame(panes, style="Y.TFrame", padding=(0, 0, 12, 0))
+        right = tk.Frame(panes, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=12)
+        panes.add(left, weight=3)
+        panes.add(right, weight=2)
+
+        actions = ttk.Frame(left, style="Y.TFrame")
         actions.pack(fill="x", pady=(0, 12))
-        ttk.Button(actions, text="+ Add Files", style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="+ Add Folder", style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Add files", style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Add folder", style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Clear", style="Y.TButton", command=self._clear).pack(side="left")
         ttk.Label(actions, textvariable=self.counter, style="Muted.TLabel").pack(side="right")
 
+        table_box = tk.Frame(left, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
+        table_box.pack(fill="both", expand=True)
         columns = ("name", "type", "location")
-        self.table = ttk.Treeview(frame, columns=columns, show="headings", style="Y.Treeview", height=9)
-        for key, heading, width in [("name", "File / folder", 240), ("type", "Kind", 80), ("location", "Location", 440)]:
+        self.table = ttk.Treeview(table_box, columns=columns, show="headings", style="Y.Treeview", height=8)
+        for key, heading, width in [("name", "Name", 200), ("type", "Kind", 72), ("location", "Folder", 260)]:
             self.table.heading(key, text=heading)
-            self.table.column(key, width=width, minwidth=80, stretch=key == "location")
+            self.table.column(key, width=width, minwidth=64, stretch=key == "location")
         self.table.pack(fill="both", expand=True)
+        self.table.bind("<<TreeviewSelect>>", self._on_select_row)
 
-        outrow = ttk.Frame(frame, style="Y.TFrame")
-        outrow.pack(fill="x", pady=(14, 6))
-        ttk.Label(outrow, text="Output folder", style="Y.TLabel").pack(side="left", padx=(0, 10))
-        ttk.Entry(outrow, textvariable=self.output, style="Y.TEntry").pack(side="left", fill="x", expand=True, padx=(0, 7))
+        outrow = ttk.Frame(left, style="Y.TFrame")
+        outrow.pack(fill="x", pady=(12, 8))
+        ttk.Label(outrow, text="Output", style="Secondary.TLabel").pack(side="left", padx=(0, 12))
+        ttk.Entry(outrow, textvariable=self.output, style="Y.TEntry").pack(side="left", fill="x", expand=True, padx=(0, 8))
         ttk.Button(outrow, text="Browse", style="Y.TButton", command=self._browse_output).pack(side="left")
 
-        toggles = ttk.Frame(frame, style="Y.TFrame")
-        toggles.pack(fill="x", pady=(2, 12))
-        checkbox = tk.Checkbutton(toggles, text="Overwrite existing converted files", variable=self.overwrite, bg=BG, fg=TEXT, activebackground=BG, activeforeground=TEXT, selectcolor=PANEL)
-        checkbox.pack(side="left")
-        self.progress = ttk.Progressbar(frame, style="Y.Horizontal.TProgressbar", mode="determinate")
-        self.progress.pack(fill="x", pady=(0, 8))
-        ttk.Label(frame, textvariable=self.status, style="Muted.TLabel").pack(anchor="w", pady=(0, 10))
+        toggles = ttk.Frame(left, style="Y.TFrame")
+        toggles.pack(fill="x", pady=(0, 12))
+        tk.Checkbutton(
+            toggles,
+            text="Overwrite existing Markdown files",
+            variable=self.overwrite,
+            bg=BG,
+            fg=SECONDARY,
+            activebackground=BG,
+            activeforeground=TEXT,
+            selectcolor=RAISED,
+            highlightthickness=0,
+            font=(ui, 9),
+        ).pack(side="left")
 
-        control = ttk.Frame(frame, style="Y.TFrame")
-        control.pack(fill="x", pady=(0, 11))
+        self.progress = ttk.Progressbar(left, style="Y.Horizontal.TProgressbar", mode="determinate")
+        self.progress.pack(fill="x", pady=(0, 8))
+        ttk.Label(left, textvariable=self.status, style="Muted.TLabel").pack(anchor="w", pady=(0, 12))
+
+        control = ttk.Frame(left, style="Y.TFrame")
+        control.pack(fill="x", pady=(0, 12))
         self.convert_button = ttk.Button(control, text="Convert to Markdown", style="Accent.TButton", command=self._start)
         self.convert_button.pack(side="left", padx=(0, 8))
         self.cancel_button = ttk.Button(control, text="Cancel", style="Y.TButton", command=self.cancel.set, state="disabled")
         self.cancel_button.pack(side="left", padx=(0, 8))
-        ttk.Button(control, text="Open Output", style="Y.TButton", command=self._open_output).pack(side="left")
-        ttk.Button(control, text="Check Updates", style="Y.TButton", command=self._check_updates).pack(side="right")
+        ttk.Button(control, text="Open output", style="Y.TButton", command=self._open_output).pack(side="left")
 
-        self.log = tk.Text(frame, height=6, bg="#0b1220", fg="#d1e7e3", insertbackground=TEXT, relief="flat", font=("Consolas", 9), wrap="word", padx=8, pady=8)
-        self.log.pack(fill="both", expand=False)
+        log_box = tk.Frame(left, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
+        log_box.pack(fill="both", expand=False)
+        self.log = tk.Text(
+            log_box,
+            height=5,
+            bg=EDITOR_BG,
+            fg=SECONDARY,
+            insertbackground=TEXT,
+            relief="flat",
+            font=(mono, 9),
+            wrap="word",
+            padx=12,
+            pady=8,
+        )
+        self.log.pack(fill="both", expand=True)
         self.log.configure(state="disabled")
-        self._log("Ready. Add documents or a folder. Folder contents are scanned recursively.")
+        self._log("Ready. Add files or a folder to begin.")
+
+        # Right panel: Markdown preview & editor
+        preview_bar = ttk.Frame(right, style="Card.TFrame")
+        preview_bar.pack(fill="x", pady=(0, 8))
+        ttk.Label(preview_bar, textvariable=self.preview_title, style="CardMuted.TLabel").pack(side="left")
+        self.save_preview_btn = ttk.Button(preview_bar, text="Save edits", style="Y.TButton", command=self._save_preview, state="disabled")
+        self.save_preview_btn.pack(side="right")
+        ttk.Button(preview_bar, text="Copy", style="Y.TButton", command=self._copy_preview).pack(side="right", padx=(0, 8))
+
+        editor_box = tk.Frame(right, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
+        editor_box.pack(fill="both", expand=True)
+        self.editor = tk.Text(
+            editor_box,
+            bg=EDITOR_BG,
+            fg=TEXT,
+            insertbackground=TEXT,
+            relief="flat",
+            font=(mono, 10),
+            wrap="word",
+            padx=12,
+            pady=12,
+        )
+        self.editor.pack(fill="both", expand=True)
+        self.editor.insert("1.0", "Converted Markdown will appear here for review and editing.\n\nOriginal source files are never modified.")
 
     def _log(self, message: str) -> None:
         self.log.configure(state="normal")
         self.log.insert("end", message + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def _load_preview(self, md_path: Path) -> None:
+        if not md_path.is_file():
+            return
+        try:
+            content = md_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return
+        self.active_preview = md_path
+        self.preview_title.set(md_path.name)
+        self.editor.delete("1.0", "end")
+        self.editor.insert("1.0", content)
+        self.save_preview_btn.configure(state="normal")
+
+    def _on_select_row(self, _event: object = None) -> None:
+        selected = self.table.selection()
+        if not selected:
+            return
+        item_values = self.table.item(selected[0], "values")
+        if not item_values:
+            return
+        name = item_values[0]
+        target = self.output_map.get(name)
+        if target:
+            self._load_preview(target)
+
+    def _save_preview(self) -> None:
+        if not self.active_preview:
+            return
+        try:
+            content = self.editor.get("1.0", "end-1c")
+            self.active_preview.write_text(content, encoding="utf-8", newline="\n")
+            self.status.set(f"Saved edits to {self.active_preview.name}")
+            self._log(f"SAVED: {self.active_preview.name}")
+        except OSError as exc:
+            messagebox.showerror("Save failed", str(exc))
+
+    def _copy_preview(self) -> None:
+        content = self.editor.get("1.0", "end-1c").strip()
+        if not content:
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(content)
+        self.status.set("Copied Markdown to clipboard")
 
     def add_sources(self, paths: list[Path]) -> None:
         if self.busy:
@@ -156,9 +318,10 @@ class Studio:
         if self.busy:
             return
         self.sources.clear()
+        self.output_map.clear()
         for entry in self.table.get_children():
             self.table.delete(entry)
-        self.counter.set("No files selected")
+        self.counter.set("0 selected")
 
     def _start(self) -> None:
         if self.busy:
@@ -188,21 +351,25 @@ class Studio:
 
     def _worker(self, pairs: list[tuple[Path, Path]], output: Path, overwrite: bool) -> None:
         done = skipped = failed = 0
+        last_output: Path | None = None
         for source, relative in pairs:
             if self.cancel.is_set():
                 break
+            target = output / relative
             try:
-                kind = convert_one(source, output / relative, overwrite=overwrite)
+                kind = convert_one(source, target, overwrite=overwrite)
                 if kind == "converted":
                     done += 1
                 else:
                     skipped += 1
-                self.events.put(("log", f"{kind.upper()}: {source.name} → {relative}"))
+                last_output = target
+                self.events.put(("converted", (source.name, str(target))))
+                self.events.put(("log", f"{kind.upper()}: {source.name} -> {relative}"))
             except Exception as exc:
                 failed += 1
                 self.events.put(("log", f"ERROR: {source}: {type(exc).__name__}: {exc}"))
             self.events.put(("progress", done + skipped + failed))
-        self.events.put(("finished", (done, skipped, failed, self.cancel.is_set())))
+        self.events.put(("finished", (done, skipped, failed, self.cancel.is_set(), str(last_output) if last_output else "")))
 
     def _drain_events(self) -> None:
         try:
@@ -210,18 +377,29 @@ class Studio:
                 kind, payload = self.events.get_nowait()
                 if kind == "log":
                     self._log(str(payload))
+                elif kind == "converted":
+                    src_name, target_str = payload
+                    self.output_map[src_name] = Path(target_str)
                 elif kind == "progress":
                     self.progress.configure(value=payload)
                 elif kind == "finished":
-                    converted, skipped, failed, cancelled = payload
+                    converted, skipped, failed, cancelled, last_str = payload
                     self.status.set(f"{'Cancelled' if cancelled else 'Finished'} — {converted} converted, {skipped} skipped, {failed} failed")
                     self._log(self.status.get())
                     self.busy = False
                     self.convert_button.configure(state="normal")
                     self.cancel_button.configure(state="disabled")
+                    if last_str:
+                        self._load_preview(Path(last_str))
                 elif kind == "updates":
                     info = payload
-                    open_page = messagebox.askyesno("Version information", f"App installed: {info['app_installed']}\nApp release: {info['app_latest']}\n\nEngine installed: {info['engine_installed']}\nEngine on PyPI: {info['engine_latest']}\n\nThe engine is updated by installing a reviewed new Yasora app release. Direct pip updates of frozen binaries are disabled.\n\nOpen Yasora Releases page?")
+                    open_page = messagebox.askyesno(
+                        "Version information",
+                        f"App installed: {info['app_installed']}\nApp release: {info['app_latest']}\n\n"
+                        f"Engine installed: {info['engine_installed']}\nEngine on PyPI: {info['engine_latest']}\n\n"
+                        "The engine is updated by installing a reviewed new Yasora app release. "
+                        "Direct pip updates of frozen binaries are disabled.\n\nOpen Yasora Releases page?",
+                    )
                     if open_page:
                         webbrowser.open(RELEASES)
                 elif kind == "error":

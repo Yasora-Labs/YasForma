@@ -1,42 +1,46 @@
-# Architecture — Clean Core, capability-based engines
+# Architecture — Clean Core, Capability-Based Engines
 
-## Components
+## Current Implemented Components (0.4.0-alpha)
 
-```
+```text
 Yasora Markdown Studio (source repo)
   src/yasora_studio/
-    app.py        desktop UI + background worker + progress/cancellation
-    paths.py      discovery + output safety, avoids symlinks/loops
-    converter.py  single-file conversion, Microsoft MarkItDown convert_local
-    updates.py    read-only PyPI/GitHub release checks
+    app.py        desktop UI (jasmine Glass theme) + batch queue + Markdown preview/editor + worker/cancellation
+    paths.py      recursive discovery + symlink/output-loop exclusion + collision avoidance
+    converter.py  single-file atomic conversion via Microsoft MarkItDown convert_local()
+    updates.py    read-only PyPI / GitHub Releases version checks
+    assets/       flat jasmine-mark app icons (PNG/ICO/ICNS)
   scripts/
     build_desktop.py    PyInstaller frozen runtime and MarkItDown dependencies
-    smoke_desktop.py    real conversion in the frozen EXE/app/binary
-    check_engine.py     upstream version monitoring
+    smoke_desktop.py    real conversion smoke tests in frozen EXE/app/binary
+    check_engine.py     upstream MarkItDown version monitoring
   packaging/
     windows/            Inno Setup; per-user context-menu registration
     macos/              DMG; Apple Silicon and Intel built independently
     linux/              DEB + .desktop integration
   android/
-    Android Java UI and separate limited offline converter
+    Android Java UI (SAF picker/save/share) and separate limited offline converter
   .github/workflows/
     build-release.yml   native build/test/release staging
     engine-watch.yml    opens issue when upstream stable version changes
 ```
 
-## Engine boundaries
+## Engine Boundaries
 
-Desktop engine is imported only through `converter.convert_one()`; UI is unaware of MarkItDown internals. We use `convert_local()` rather than a URL-enabled converter API, because this app only accepts filesystem documents. This is intentionally not a fork of Microsoft's repository.
+- **Desktop engine:** Imported only through `converter.convert_one()`; the UI is decoupled from MarkItDown internals. Calls `convert_local()` rather than URL-accepting APIs because the app only processes local filesystem documents.
+- **Android engine:** Uses an independent, offline Java parser (`DocumentConverter.java`) for TXT, MD, HTML, CSV, JSON, XML, DOCX, PPTX, and XLSX. No PDF, OCR, or Python/ONNX runtime is bundled on Android. Platform capability differences are explicitly disclosed in the UI and documentation.
 
-Android has a different converter. Its native dependencies and feature parity must be evaluated separately before claiming equivalence. Future improvements can use on-device parsers or a plugin engine, but never assume native Python + ONNX wheels will run inside Android.
+## Update Contract
 
-## Update contract
+1. On demand, the UI reads public PyPI metadata and GitHub Releases metadata (read-only; no file content transmitted).
+2. When a new MarkItDown stable release is published, `.github/workflows/engine-watch.yml` opens a review issue.
+3. Maintainers update the pinned dependency, run tests across target OSes, audit transitive licenses, build signed packages, and stage a release.
+4. Users install the new complete package. Frozen binaries never run `pip install --upgrade` or download arbitrary executable modules at runtime.
 
-1. On demand, UI reads public PyPI metadata and GitHub Releases metadata (no file content transmitted).
-2. If a new MarkItDown stable release exists, the GitHub scheduled workflow opens a review issue.
-3. Maintainers update a pinned dependency, run tests on all platforms, check license changes, build signed distribution packages and approve a release.
-4. Users install the new complete package. No automatic `pip`, no downloading arbitrary scripts into installed runtime.
+## Target Architecture (Planned Stages 2–3)
 
-## Security and privacy
-
-The engine runs with user permissions. Restrict file selection to trusted content. Keep cloud/OCR options separate and opt-in. Source input is never modified, and default output is under Documents. GUI does not require administrative privileges. Symlink traversal is disabled for folder scans; output folder is excluded from input scanning. Errors remain local.
+- **Conversion tiers:** Keep MarkItDown as the fast local baseline; evaluate optional Docling and local OCR engines for complex scientific PDFs, tables, and formulas, subject to license, memory, and accuracy benchmarks.
+- **Workspace:** Drag-and-drop batch queue, split source/Markdown preview and editor, metadata, and local search.
+- **Optional local AI:** Opt-in local Ollama connector for summarization, translation, and document chat; no paid API or cloud upload required by default.
+- **Optional downloadable engines:** Explicit size disclosure, user confirmation, checksum/signature verification, progress, and rollback. No executable downloads via app-store update channels where policy prohibits.
+- **Isolation & safety:** Conversion runs in background workers with cancellation, bounded reads, sanitized Markdown/HTML handling, and zero modification of source input files.
