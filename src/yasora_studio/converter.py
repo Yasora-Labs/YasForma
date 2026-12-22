@@ -6,14 +6,42 @@ from typing import Callable
 import uuid
 
 
-def convert_one(source: Path, destination: Path, *, overwrite: bool = False, factory: Callable | None = None) -> str:
+VALID_COLLISION_POLICIES = {"skip", "suffix", "overwrite"}
+
+
+def resolve_destination(destination: Path, policy: str = "skip") -> Path | None:
+    """Resolve output path according to collision policy ('skip', 'suffix', 'overwrite')."""
+    if policy not in VALID_COLLISION_POLICIES:
+        raise ValueError(f"Invalid collision policy: {policy}")
+    if not destination.exists() or policy == "overwrite":
+        return destination
+    if policy == "skip":
+        return None
+    index = 2
+    while True:
+        candidate = destination.with_name(f"{destination.stem}-{index}{destination.suffix}")
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def convert_one(
+    source: Path,
+    destination: Path,
+    *,
+    overwrite: bool = False,
+    collision_policy: str | None = None,
+    factory: Callable | None = None,
+) -> str:
     """Convert one local file safely and atomically; return 'converted' or 'skipped'."""
     source, destination = Path(source), Path(destination)
     if not source.is_file() or source.is_symlink():
         raise ValueError(f"Not a regular local file: {source}")
     if source.resolve() == destination.resolve(strict=False):
         raise ValueError("Source and output must be different")
-    if destination.exists() and not overwrite:
+    policy = collision_policy if collision_policy is not None else ("overwrite" if overwrite else "skip")
+    target = resolve_destination(destination, policy)
+    if target is None:
         return "skipped"
     if factory is None:
         from markitdown import MarkItDown
@@ -24,16 +52,18 @@ def convert_one(source: Path, destination: Path, *, overwrite: bool = False, fac
     markdown = result.markdown
     if not isinstance(markdown, str):
         raise TypeError("The conversion engine returned no Markdown string")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    tmp = destination.with_name("." + destination.name + "." + uuid.uuid4().hex + ".tmp")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name("." + target.name + "." + uuid.uuid4().hex + ".tmp")
     try:
         with tmp.open("x", encoding="utf-8", newline="\n") as handle:
             handle.write(markdown)
             handle.flush()
             os.fsync(handle.fileno())
-        if destination.exists() and not overwrite:
+        if target.exists() and policy == "skip":
             return "skipped"
-        os.replace(tmp, destination)
+        if target.exists() and policy == "suffix":
+            target = resolve_destination(destination, "suffix") or target
+        os.replace(tmp, target)
         return "converted"
     finally:
         if tmp.exists():

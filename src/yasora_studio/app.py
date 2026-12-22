@@ -15,8 +15,16 @@ import webbrowser
 from . import VERSION
 from .converter import convert_one
 from .ollama import list_models, summarize_markdown, DEFAULT_MODEL
-from .paths import default_output, source_items
+from .paths import source_items
+from .settings import load_settings, save_settings
 from .updates import latest_versions, RELEASES, installed_engine_version
+
+POLICY_LABELS = {
+    "skip": "Skip existing",
+    "suffix": "Rename with suffix",
+    "overwrite": "Overwrite",
+}
+LABEL_TO_POLICY = {v: k for k, v in POLICY_LABELS.items()}
 
 # Jasmine Glass UI palette (cool studio ink neutrals + warm jasmine ivory & gold accent)
 BG = "#111317"
@@ -61,8 +69,9 @@ class Studio:
         self.cancel = threading.Event()
         self.busy = False
         self.active_preview: Path | None = None
-        self.output = tk.StringVar(value=str(default_output()))
-        self.overwrite = tk.BooleanVar(value=False)
+        self.settings = load_settings()
+        self.output = tk.StringVar(value=self.settings["output_dir"])
+        self.collision_policy = tk.StringVar(value=POLICY_LABELS[self.settings["collision_policy"]])
         self.status = tk.StringVar(value="Ready — conversions run locally on your device")
         self.counter = tk.StringVar(value="0 selected")
         self.preview_title = tk.StringVar(value="Markdown preview")
@@ -120,6 +129,8 @@ class Studio:
         style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 8), borderwidth=0, font=(ui, 10, "bold"))
         style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", "#3A3D45")], foreground=[("disabled", MUTED)])
         style.configure("Y.TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=8)
+        style.configure("Y.TCombobox", fieldbackground=RAISED, background=RAISED, foreground=TEXT, arrowcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=6)
+        style.map("Y.TCombobox", fieldbackground=[("readonly", RAISED)], foreground=[("readonly", TEXT)], selectbackground=[("readonly", RAISED)], selectforeground=[("readonly", TEXT)])
         style.configure("Y.Horizontal.TProgressbar", background=GOLD, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=GOLD, darkcolor=GOLD, thickness=6)
         style.configure("Y.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT, rowheight=28, borderwidth=0, font=(ui, 9))
         style.configure("Y.Treeview.Heading", background=RAISED, foreground=SECONDARY, borderwidth=0, padding=(8, 6), font=(ui, 9, "bold"))
@@ -182,18 +193,17 @@ class Studio:
 
         toggles = ttk.Frame(left, style="Y.TFrame")
         toggles.pack(fill="x", pady=(0, 12))
-        tk.Checkbutton(
+        ttk.Label(toggles, text="Existing files", style="Secondary.TLabel").pack(side="left", padx=(0, 10))
+        policy_box = ttk.Combobox(
             toggles,
-            text="Overwrite existing Markdown files",
-            variable=self.overwrite,
-            bg=BG,
-            fg=SECONDARY,
-            activebackground=BG,
-            activeforeground=TEXT,
-            selectcolor=RAISED,
-            highlightthickness=0,
-            font=(ui, 9),
-        ).pack(side="left")
+            textvariable=self.collision_policy,
+            values=list(POLICY_LABELS.values()),
+            state="readonly",
+            width=20,
+            style="Y.TCombobox",
+        )
+        policy_box.pack(side="left")
+        policy_box.bind("<<ComboboxSelected>>", lambda _e: self._persist_settings())
 
         self.progress = ttk.Progressbar(left, style="Y.Horizontal.TProgressbar", mode="determinate")
         self.progress.pack(fill="x", pady=(0, 8))
@@ -411,10 +421,18 @@ class Studio:
         if folder:
             self.add_sources([Path(folder)])
 
+    def _persist_settings(self) -> None:
+        out_val = self.output.get().strip()
+        if out_val:
+            self.settings["output_dir"] = out_val
+        self.settings["collision_policy"] = LABEL_TO_POLICY.get(self.collision_policy.get(), "skip")
+        save_settings(self.settings)
+
     def _browse_output(self) -> None:
         folder = filedialog.askdirectory(title="Select Markdown destination", initialdir=str(Path.home()))
         if folder:
             self.output.set(folder)
+            self._persist_settings()
 
     def _clear(self) -> None:
         if self.busy:
@@ -474,20 +492,23 @@ class Studio:
         self.cancel_button.configure(state="normal")
         self.progress.configure(maximum=len(work_items), value=0)
         self.status.set(f"Converting {len(work_items)} document(s)...")
-        thread = threading.Thread(target=self._worker, args=(work_items, destination, self.overwrite.get()), daemon=True)
+        self._persist_settings()
+        policy = LABEL_TO_POLICY.get(self.collision_policy.get(), "skip")
+        thread = threading.Thread(target=self._worker, args=(work_items, destination, policy), daemon=True)
         thread.start()
 
-    def _worker(self, items: list[tuple[str, Path, Path]], output: Path, overwrite: bool) -> None:
+    def _worker(self, items: list[tuple[str, Path, Path]], output: Path, policy: str) -> None:
         done = skipped = failed = 0
         last_output: Path | None = None
+        failed_iids: set[str] = set()
         for iid, source, relative in items:
             if self.cancel.is_set():
                 break
-            if iid:
+            if iid and iid not in failed_iids:
                 self.events.put(("row_status", (iid, "Converting")))
             target = output / relative
             try:
-                kind = convert_one(source, target, overwrite=overwrite)
+                kind = convert_one(source, target, collision_policy=policy)
                 if kind == "converted":
                     done += 1
                     row_state = "Converted"
@@ -496,11 +517,13 @@ class Studio:
                     row_state = "Skipped"
                 last_output = target
                 if iid:
-                    self.events.put(("converted", (iid, row_state, str(target))))
+                    effective_state = "Failed" if iid in failed_iids else row_state
+                    self.events.put(("converted", (iid, effective_state, str(target))))
                 self.events.put(("log", f"{kind.upper()}: {source.name} -> {relative}"))
             except Exception as exc:
                 failed += 1
                 if iid:
+                    failed_iids.add(iid)
                     self.events.put(("row_status", (iid, "Failed")))
                 self.events.put(("log", f"ERROR: {source}: {type(exc).__name__}: {exc}"))
             self.events.put(("progress", done + skipped + failed))
@@ -533,6 +556,8 @@ class Studio:
                         self._load_preview(Path(last_str))
                 elif kind == "updates":
                     info = payload
+                    offline = info["app_latest"] == "unavailable" and info["engine_latest"] == "unavailable"
+                    self.status.set("Update check complete (offline)" if offline else "Update check complete")
                     open_page = messagebox.askyesno(
                         "Version information",
                         f"App installed: {info['app_installed']}\nApp release: {info['app_latest']}\n\n"
@@ -581,6 +606,7 @@ class Studio:
             if not messagebox.askyesno("Conversion in progress", "Cancel and close? The current document may finish processing."):
                 return
             self.cancel.set()
+        self._persist_settings()
         self.root.destroy()
 
 

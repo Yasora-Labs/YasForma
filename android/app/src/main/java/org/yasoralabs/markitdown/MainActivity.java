@@ -127,7 +127,7 @@ public final class MainActivity extends Activity {
         Button updates = styledButton("Check releases on GitHub", false);
         updates.setOnClickListener(v -> {
             Intent browser = new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://github.com/Yasora-Labs/Yasora-Markdown-Studio/releases/latest"));
+                    Uri.parse("https://github.com/Yasora-Labs/YasForma/releases/latest"));
             try {
                 startActivity(browser);
             } catch (ActivityNotFoundException ex) {

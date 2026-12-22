@@ -9,9 +9,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from yasora_studio.paths import source_items
-from yasora_studio.converter import convert_one
+from yasora_studio.converter import convert_one, resolve_destination
 from yasora_studio.ollama import list_models, summarize_markdown
-from yasora_studio.updates import installed_engine_version
+from yasora_studio.settings import default_settings, load_settings, save_settings
+from yasora_studio.updates import RELEASES, installed_engine_version, latest_versions
 
 
 class FakeEngine:
@@ -60,6 +61,57 @@ class ConversionTests(unittest.TestCase):
 
     def test_engine_info_offline(self):
         self.assertIsInstance(installed_engine_version(), str)
+        self.assertIn("Yasora-Labs/YasForma", RELEASES)
+
+    def test_collision_policy_suffix_and_validation(self):
+        with TemporaryDirectory() as root:
+            base = Path(root)
+            src = base / "in.html"
+            dst = base / "out.md"
+            src.write_text("first", encoding="utf-8")
+            self.assertEqual(convert_one(src, dst, collision_policy="suffix", factory=FakeEngine), "converted")
+            src.write_text("second", encoding="utf-8")
+            self.assertEqual(convert_one(src, dst, collision_policy="suffix", factory=FakeEngine), "converted")
+            self.assertIn("first", dst.read_text(encoding="utf-8"))
+            self.assertIn("second", (base / "out-2.md").read_text(encoding="utf-8"))
+            self.assertRaises(ValueError, resolve_destination, dst, "unknown-policy")
+
+
+class SettingsTests(unittest.TestCase):
+    def test_settings_round_trip_and_fallbacks(self):
+        with TemporaryDirectory() as root:
+            cfg_path = Path(root) / "nested" / "settings.json"
+            self.assertEqual(load_settings(cfg_path), default_settings())
+
+            saved = {
+                "output_dir": str(Path(root) / "Exports"),
+                "collision_policy": "suffix",
+                "theme": "jasmine-dark",
+                "ollama_enabled": True,
+            }
+            save_settings(saved, cfg_path)
+            reloaded = load_settings(cfg_path)
+            self.assertEqual(reloaded["output_dir"], saved["output_dir"])
+            self.assertEqual(reloaded["collision_policy"], "suffix")
+            self.assertTrue(reloaded["ollama_enabled"])
+
+            cfg_path.write_text("{corrupt-json", encoding="utf-8")
+            self.assertEqual(load_settings(cfg_path), default_settings())
+
+            cfg_path.write_text(json.dumps({"collision_policy": "invalid", "output_dir": ""}), encoding="utf-8")
+            sanitized = load_settings(cfg_path)
+            self.assertEqual(sanitized["collision_policy"], "skip")
+            self.assertEqual(sanitized["output_dir"], default_settings()["output_dir"])
+
+
+class UpdateCheckTests(unittest.TestCase):
+    def test_latest_versions_offline_graceful(self):
+        from unittest.mock import patch
+
+        with patch("yasora_studio.updates.urlopen", side_effect=URLError("offline")):
+            info = latest_versions(timeout=0.1)
+        self.assertEqual(info["engine_latest"], "unavailable")
+        self.assertEqual(info["app_latest"], "unavailable")
 
 
 class OllamaConnectorTests(unittest.TestCase):

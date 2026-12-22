@@ -10,7 +10,7 @@ import re
 from urllib.request import Request, urlopen
 from . import VERSION
 
-RELEASES = "https://github.com/Yasora-Labs/Yasora-Markdown-Studio/releases"
+RELEASES = "https://github.com/Yasora-Labs/YasForma/releases"
 ENGINE_UPSTREAM = "https://pypi.org/project/markitdown/"
 
 
@@ -24,12 +24,12 @@ def installed_engine_version() -> str:
 def latest_versions(timeout: float = 7) -> dict[str, str]:
     urls = {
         "engine_latest": "https://pypi.org/pypi/markitdown/json",
-        "app_latest": "https://api.github.com/repos/Yasora-Labs/Yasora-Markdown-Studio/releases/latest",
+        "app_latest": "https://api.github.com/repos/Yasora-Labs/YasForma/releases/latest",
     }
     result = {"app_installed": VERSION, "engine_installed": installed_engine_version(), "engine_latest": "unavailable", "app_latest": "unavailable"}
     for key, url in urls.items():
         try:
-            req = Request(url, headers={"User-Agent": "Yasora-Markdown-Studio/0.4 (+https://github.com/Yasora-Labs/Yasora-Markdown-Studio)", "Accept": "application/json"})
+            req = Request(url, headers={"User-Agent": "Yasora-Markdown-Studio/0.4 (+https://github.com/Yasora-Labs/YasForma)", "Accept": "application/json"})
             with urlopen(req, timeout=timeout) as response:
                 data = json.load(response)
             candidate = data["info"]["version"] if key == "engine_latest" else data["tag_name"].lstrip("v")

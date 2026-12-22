@@ -18,7 +18,7 @@
 
 ### Desktop features
 
-- Jasmine Glass UI with batch queue and live Markdown preview/editor: choose files or folders, convert folders recursively, inspect and edit converted Markdown, view progress and logs, choose output destination, cancel after the current file, and optionally overwrite converted files.
+- Jasmine Glass UI with batch queue and live Markdown preview/editor: choose files or folders, convert folders recursively, inspect and edit converted Markdown, view progress and logs, choose output destination, cancel after the current file, and choose collision handling (`Skip existing`, `Rename with suffix`, or `Overwrite`), with per-user settings persistence.
 - First-run default output: `~/Documents/Yasora Markdown Studio` (Windows: `%USERPROFILE%\Documents\Yasora Markdown Studio`; path can be changed).
 - Fully local conversions by default. The bundled MarkItDown library performs the conversion; the app does not upload user documents. Cloud-supported MarkItDown extras may require explicitly configured third-party cloud services.
 - Retains original extensions in generated names (`report.pdf.md`, `report.docx.md`) to avoid output collisions. Input documents are never modified.
@@ -31,7 +31,7 @@ The Android source, under `android/`, uses an independent Java document parser a
 
 ## Getting the actual installers
 
-1. Create an empty **public** repository named `Yasora-Markdown-Studio` under the `Yasora-Labs` organization, or run the included guarded PowerShell publisher from your Windows machine after a source review.
+1. Create or use the **public** repository `YasForma` under the `Yasora-Labs` organization, or run the included guarded PowerShell publisher from your Windows machine after a source review.
 2. Push all source files including `.github/workflows/build-release.yml`.
 3. In **Actions**, run `Build all platform installers (draft release only)` using `workflow_dispatch`. This compiles on **each target operating system** (required by PyInstaller), runs tests and uploads artifacts to that workflow run.
 4. After debugging any failing platform job, create/push a `v0.4.0-alpha.1` tag. The workflow will rebuild everything and create a **DRAFT** GitHub pre-release with the artifacts and `SHA256SUMS.txt`. Publishing is deliberately a manual maintainer decision.
@@ -61,7 +61,7 @@ For Android, use Android Studio or the Gradle/GitHub workflow from `android/`. T
 - Output can contain private text from source documents; review before uploading to chatbots or GitHub. User documents are not committed to this project.
 - macOS and Windows unsigned releases can trigger OS security warnings. Do not bypass those warnings for third-party distribution; publish properly signed packages.
 
-See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [Project Status](docs/PROJECT_STATUS.md), [Security](docs/SECURITY.md), [Toolchain](docs/TOOLCHAIN.md), [Release Checklist](docs/RELEASE_CHECKLIST.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
+See [Architecture](docs/ARCHITECTURE.md), [Platform Matrix](docs/PLATFORM_MATRIX.md), [Roadmap](docs/ROADMAP.md), [Project Status](docs/PROJECT_STATUS.md), [Security](docs/SECURITY.md), [Toolchain](docs/TOOLCHAIN.md), [Release Checklist](docs/RELEASE_CHECKLIST.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
 
 ## Engineering note
 
