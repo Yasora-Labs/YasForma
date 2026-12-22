@@ -1,6 +1,8 @@
 # Bundled with each desktop release; no Python/pip required by end users.
 markitdown[all]==0.1.9
 pyinstaller==6.22.3
+# cryptography>=49 dropped macOS x86_64/universal2 wheels; building from source links Homebrew OpenSSL and breaks PyInstaller PDF support on macOS Intel.
+cryptography<49
 # Build-time test fixture generators (not required from end users)
 python-docx==1.2.0
 reportlab==4.4.2

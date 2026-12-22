@@ -15,7 +15,7 @@ args = [
     "--add-data", str(root / "src/yasora_studio/assets") + os.pathsep + "yasora_studio/assets",
     "--collect-all", "markitdown", "--copy-metadata", "markitdown",
     "--collect-all", "magika", "--collect-all", "onnxruntime",
-    "--collect-all", "pdfplumber", "--collect-all", "pandas",
+    "--collect-all", "pdfplumber", "--collect-all", "pdfminer", "--collect-all", "pandas",
     "--collect-all", "numpy", "--collect-all", "mammoth",
     "--collect-all", "pptx", "--collect-all", "openpyxl",
     "--collect-all", "azure.ai", "--collect-all", "azure.identity",
