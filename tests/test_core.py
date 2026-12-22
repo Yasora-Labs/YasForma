@@ -36,7 +36,7 @@ class ConversionTests(unittest.TestCase):
             (output / "previous.md").write_text("previous", encoding="utf-8")
             pairs = source_items([source], output)
             self.assertEqual(len(pairs), 3)
-            paths = [str(r) for _, r in pairs]
+            paths = [r.as_posix() for _, r in pairs]
             self.assertIn("source/report.html.md", paths)
             self.assertIn("source/report.txt.md", paths)
             self.assertIn("source/sub/a.json.md", paths)
