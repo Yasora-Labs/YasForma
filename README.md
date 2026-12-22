@@ -46,7 +46,7 @@ python -m venv .venv
 # activate it according to your platform
 python -m pip install -r requirements-desktop.txt
 python -m unittest discover -s tests -v
-python run_studio.py
+python run_yasforma.py
 python scripts/build_desktop.py
 python scripts/smoke_desktop.py
 ```

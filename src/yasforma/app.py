@@ -88,7 +88,7 @@ class Studio:
         self.root.protocol("WM_DELETE_WINDOW", self._close)
 
     def _icon(self) -> None:
-        asset = Path(__file__).parent / "assets" / "studio.png"
+        asset = Path(__file__).parent / "assets" / "yasforma.png"
         try:
             self.root._yasforma_icon = tk.PhotoImage(file=str(asset))
             self.root.iconphoto(True, self.root._yasforma_icon)
@@ -96,7 +96,7 @@ class Studio:
             pass
         if sys.platform == "win32":
             try:
-                self.root.iconbitmap(str(Path(__file__).parent / "assets" / "studio.ico"))
+                self.root.iconbitmap(str(Path(__file__).parent / "assets" / "yasforma.ico"))
             except tk.TclError:
                 pass
 
