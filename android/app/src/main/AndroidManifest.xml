@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false" android:label="Yasora Markdown Studio"
+    <application android:allowBackup="false" android:label="YasForma"
         android:icon="@drawable/studio_icon" android:roundIcon="@drawable/studio_icon"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">

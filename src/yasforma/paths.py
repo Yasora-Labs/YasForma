@@ -8,7 +8,7 @@ from typing import Iterable
 SUPPORTED = {".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".html", ".htm", ".csv", ".json", ".xml", ".txt", ".md", ".msg", ".epub", ".jpg", ".jpeg", ".png", ".wav", ".mp3", ".zip"}
 
 
-def default_output() -> Path:
+def default_output(name: str = "YasForma") -> Path:
     # Do not use the redirected Desktop or system-wide installer directories.
     home = Path.home()
     if sys.platform == "win32":
@@ -26,7 +26,7 @@ def default_output() -> Path:
                         documents = Path(candidate)
                 except OSError:
                     pass
-    return documents / "Yasora Markdown Studio"
+    return documents / name
 
 
 def source_items(paths: Iterable[Path], output: Path) -> list[tuple[Path, Path]]:

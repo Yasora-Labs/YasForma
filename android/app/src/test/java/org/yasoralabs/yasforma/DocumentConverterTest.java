@@ -1,4 +1,4 @@
-package org.yasoralabs.markitdown;
+package org.yasoralabs.yasforma;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class DocumentConverterTest {

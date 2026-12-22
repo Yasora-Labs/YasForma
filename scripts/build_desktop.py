@@ -6,13 +6,13 @@ from pathlib import Path
 import PyInstaller.__main__
 
 root = Path(__file__).resolve().parents[1]
-icon = root / "src" / "yasora_studio" / "assets" / ("studio.ico" if sys.platform == "win32" else "studio.icns")
+icon = root / "src" / "yasforma" / "assets" / ("studio.ico" if sys.platform == "win32" else "studio.icns")
 args = [
     str(root / "run_studio.py"), "--noconfirm", "--clean", "--onedir", "--windowed",
-    "--name", "YasoraMarkdownStudio", "--paths", str(root / "src"),
+    "--name", "YasForma", "--paths", str(root / "src"),
     "--distpath", str(root / "dist"), "--workpath", str(root / "build"),
     "--specpath", str(root / "build"),
-    "--add-data", str(root / "src/yasora_studio/assets") + os.pathsep + "yasora_studio/assets",
+    "--add-data", str(root / "src/yasforma/assets") + os.pathsep + "yasforma/assets",
     "--collect-all", "markitdown", "--copy-metadata", "markitdown",
     "--collect-all", "magika", "--collect-all", "onnxruntime",
     "--collect-all", "pdfplumber", "--collect-all", "pdfminer", "--collect-all", "pandas",

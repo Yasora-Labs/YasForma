@@ -75,9 +75,9 @@ class Studio:
         self.status = tk.StringVar(value="Ready — conversions run locally on your device")
         self.counter = tk.StringVar(value="0 selected")
         self.preview_title = tk.StringVar(value="Markdown preview")
-        self.root.title(f"Yasora Markdown Studio {VERSION}")
-        self.root.geometry("1080x720")
-        self.root.minsize(800, 580)
+        self.root.title(f"YasForma {VERSION}")
+        self.root.geometry("1200x800")
+        self.root.minsize(1040, 720)
         self.root.configure(bg=BG)
         self._icon()
         self._build()
@@ -90,8 +90,8 @@ class Studio:
     def _icon(self) -> None:
         asset = Path(__file__).parent / "assets" / "studio.png"
         try:
-            self.root._yasora_icon = tk.PhotoImage(file=str(asset))
-            self.root.iconphoto(True, self.root._yasora_icon)
+            self.root._yasforma_icon = tk.PhotoImage(file=str(asset))
+            self.root.iconphoto(True, self.root._yasforma_icon)
         except (OSError, tk.TclError):
             pass
         if sys.platform == "win32":
@@ -124,9 +124,9 @@ class Studio:
         style.configure("Muted.TLabel", background=BG, foreground=MUTED, font=(ui, 9))
         style.configure("CardMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
         style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 16, "bold"))
-        style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 8), borderwidth=0, font=(ui, 10))
+        style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 6), borderwidth=0, font=(ui, 10))
         style.map("Y.TButton", background=[("active", "#2A303B"), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
-        style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 8), borderwidth=0, font=(ui, 10, "bold"))
+        style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 6), borderwidth=0, font=(ui, 10, "bold"))
         style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", "#3A3D45")], foreground=[("disabled", MUTED)])
         style.configure("Y.TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=8)
         style.configure("Y.TCombobox", fieldbackground=RAISED, background=RAISED, foreground=TEXT, arrowcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=6)
@@ -145,7 +145,7 @@ class Studio:
         self._draw_jasmine_mark(header).pack(side="left", padx=(0, 12))
         title_col = ttk.Frame(header, style="Y.TFrame")
         title_col.pack(side="left", fill="x", expand=True)
-        ttk.Label(title_col, text="Yasora Markdown Studio", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(title_col, text="YasForma", style="Title.TLabel").pack(anchor="w")
         ttk.Label(
             title_col,
             text=f"Local conversion · MarkItDown {installed_engine_version()}",
@@ -153,22 +153,22 @@ class Studio:
         ).pack(anchor="w", pady=(2, 0))
         ttk.Button(header, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
 
-        panes = ttk.Panedwindow(root_frame, orient="horizontal", style="Y.TPanedwindow")
+        panes = tk.PanedWindow(root_frame, orient="horizontal", bg=BG, bd=0, sashwidth=8, sashrelief="flat", opaqueresize=True)
         panes.pack(fill="both", expand=True)
 
         left = ttk.Frame(panes, style="Y.TFrame", padding=(0, 0, 12, 0))
         right = tk.Frame(panes, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=12)
-        panes.add(left, weight=3)
-        panes.add(right, weight=2)
+        # Pane floors keep every toolbar button readable at the smallest window size.
+        panes.add(left, minsize=580, stretch="always", width=640)
+        panes.add(right, minsize=340, stretch="always")
 
         actions = ttk.Frame(left, style="Y.TFrame")
         actions.pack(fill="x", pady=(0, 12))
-        ttk.Button(actions, text="Add files", style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Add folder", style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Remove", style="Y.TButton", command=self._remove_selected).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Clear done", style="Y.TButton", command=self._clear_done).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Clear", style="Y.TButton", command=self._clear).pack(side="left")
-        ttk.Label(actions, textvariable=self.counter, style="Muted.TLabel").pack(side="right")
+        ttk.Button(actions, text="Add files", width=10, style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Add folder", width=10, style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Remove", width=10, style="Y.TButton", command=self._remove_selected).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Clear done", width=10, style="Y.TButton", command=self._clear_done).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Clear", width=10, style="Y.TButton", command=self._clear).pack(side="left")
 
         table_box = tk.Frame(left, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
         table_box.pack(fill="both", expand=True)
@@ -189,7 +189,7 @@ class Studio:
         outrow.pack(fill="x", pady=(12, 8))
         ttk.Label(outrow, text="Output", style="Secondary.TLabel").pack(side="left", padx=(0, 12))
         ttk.Entry(outrow, textvariable=self.output, style="Y.TEntry").pack(side="left", fill="x", expand=True, padx=(0, 8))
-        ttk.Button(outrow, text="Browse", style="Y.TButton", command=self._browse_output).pack(side="left")
+        ttk.Button(outrow, text="Browse", width=10, style="Y.TButton", command=self._browse_output).pack(side="left")
 
         toggles = ttk.Frame(left, style="Y.TFrame")
         toggles.pack(fill="x", pady=(0, 12))
@@ -207,17 +207,20 @@ class Studio:
 
         self.progress = ttk.Progressbar(left, style="Y.Horizontal.TProgressbar", mode="determinate")
         self.progress.pack(fill="x", pady=(0, 8))
-        ttk.Label(left, textvariable=self.status, style="Muted.TLabel").pack(anchor="w", pady=(0, 12))
+        status_row = ttk.Frame(left, style="Y.TFrame")
+        status_row.pack(fill="x", pady=(0, 12))
+        ttk.Label(status_row, textvariable=self.status, style="Muted.TLabel").pack(side="left")
+        ttk.Label(status_row, textvariable=self.counter, style="Muted.TLabel").pack(side="right")
 
         control = ttk.Frame(left, style="Y.TFrame")
         control.pack(fill="x", pady=(0, 12))
         self.convert_button = ttk.Button(control, text="Convert to Markdown", style="Accent.TButton", command=self._start)
         self.convert_button.pack(side="left", padx=(0, 8))
-        self.retry_button = ttk.Button(control, text="Retry failed", style="Y.TButton", command=self._retry_failed, state="disabled")
+        self.retry_button = ttk.Button(control, text="Retry failed", width=12, style="Y.TButton", command=self._retry_failed, state="disabled")
         self.retry_button.pack(side="left", padx=(0, 8))
-        self.cancel_button = ttk.Button(control, text="Cancel", style="Y.TButton", command=self.cancel.set, state="disabled")
+        self.cancel_button = ttk.Button(control, text="Cancel", width=12, style="Y.TButton", command=self.cancel.set, state="disabled")
         self.cancel_button.pack(side="left", padx=(0, 8))
-        ttk.Button(control, text="Open output", style="Y.TButton", command=self._open_output).pack(side="left")
+        ttk.Button(control, text="Open output", width=12, style="Y.TButton", command=self._open_output).pack(side="left")
 
         log_box = tk.Frame(left, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
         log_box.pack(fill="both", expand=False)
@@ -239,11 +242,13 @@ class Studio:
 
         preview_bar = ttk.Frame(right, style="Card.TFrame")
         preview_bar.pack(fill="x", pady=(0, 8))
-        ttk.Label(preview_bar, textvariable=self.preview_title, style="CardMuted.TLabel").pack(side="left")
-        self.save_preview_btn = ttk.Button(preview_bar, text="Save edits", style="Y.TButton", command=self._save_preview, state="disabled")
+        ttk.Label(preview_bar, textvariable=self.preview_title, style="CardMuted.TLabel").pack(anchor="w", pady=(0, 8))
+        preview_actions = ttk.Frame(preview_bar, style="Card.TFrame")
+        preview_actions.pack(fill="x")
+        self.save_preview_btn = ttk.Button(preview_actions, text="Save edits", width=10, style="Y.TButton", command=self._save_preview, state="disabled")
         self.save_preview_btn.pack(side="right")
-        ttk.Button(preview_bar, text="Copy", style="Y.TButton", command=self._copy_preview).pack(side="right", padx=(0, 8))
-        ttk.Button(preview_bar, text="Summarize", style="Y.TButton", command=self._summarize_preview).pack(side="right", padx=(0, 8))
+        ttk.Button(preview_actions, text="Copy", width=10, style="Y.TButton", command=self._copy_preview).pack(side="right", padx=(0, 8))
+        ttk.Button(preview_actions, text="Summarize", width=10, style="Y.TButton", command=self._summarize_preview).pack(side="right", padx=(0, 8))
 
         editor_box = tk.Frame(right, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
         editor_box.pack(fill="both", expand=True)
@@ -562,8 +567,8 @@ class Studio:
                         "Version information",
                         f"App installed: {info['app_installed']}\nApp release: {info['app_latest']}\n\n"
                         f"Engine installed: {info['engine_installed']}\nEngine on PyPI: {info['engine_latest']}\n\n"
-                        "The engine is updated by installing a reviewed new Yasora app release. "
-                        "Direct pip updates of frozen binaries are disabled.\n\nOpen Yasora Releases page?",
+                        "The engine is updated by installing a reviewed new YasForma app release. "
+                        "Direct pip updates of frozen binaries are disabled.\n\nOpen YasForma Releases page?",
                     )
                     if open_page:
                         webbrowser.open(RELEASES)
@@ -611,7 +616,7 @@ class Studio:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Yasora Markdown Studio")
+    parser = argparse.ArgumentParser(description="YasForma")
     parser.add_argument("--convert", metavar="PATH", help="Select a local file or folder from the Explorer context menu")
     parser.add_argument("--smoke-test", nargs=2, metavar=("INPUT", "OUTPUT"), help="Headless bundled-engine conversion test")
     parser.add_argument("--engine-version", action="store_true", help="Print the packaged MarkItDown version")
@@ -625,9 +630,9 @@ def main() -> None:
             state = convert_one(Path(args.smoke_test[0]), Path(args.smoke_test[1]), overwrite=True)
             if state != "converted" or not Path(args.smoke_test[1]).is_file():
                 raise RuntimeError("Smoke-test Markdown file missing")
-            print("YASORA_SMOKE_TEST_OK", installed_engine_version())
+            print("YASFORMA_SMOKE_TEST_OK", installed_engine_version())
         except Exception as exc:
-            print(f"YASORA_SMOKE_TEST_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+            print(f"YASFORMA_SMOKE_TEST_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
             raise SystemExit(1)
         return
     root = tk.Tk()

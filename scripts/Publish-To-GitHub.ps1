@@ -6,8 +6,8 @@ $repo = 'Yasora-Labs/YasForma'
 if ($StartBuild -and -not $Publish) { throw 'StartBuild requires -Publish; preview mode cannot trigger build jobs.' }
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
-Write-Host 'Yasora Markdown Studio — GitHub publication preflight' -ForegroundColor Cyan
-foreach ($path in @('README.md','.gitignore','LICENSE','handoff.md','.github\workflows\build-release.yml','src\yasora_studio\app.py','android\app\build.gradle')) {
+Write-Host 'YasForma — GitHub publication preflight' -ForegroundColor Cyan
+foreach ($path in @('README.md','.gitignore','LICENSE','handoff.md','.github\workflows\build-release.yml','src\yasforma\app.py','android\app\build.gradle')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $path) -PathType Leaf)) { throw "Missing project source: $path" }
 }
 foreach ($exe in @('git.exe','gh.exe')) {

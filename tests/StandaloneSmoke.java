@@ -1,4 +1,4 @@
-package org.yasoralabs.markitdown;
+package org.yasoralabs.yasforma;
 
 import java.io.ByteArrayOutputStream;
 import java.util.zip.ZipEntry;

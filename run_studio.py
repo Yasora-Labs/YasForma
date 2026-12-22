@@ -1,4 +1,4 @@
-from yasora_studio.app import main
+from yasforma.app import main
 
 if __name__ == "__main__":
     main()

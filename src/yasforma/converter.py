@@ -67,6 +67,9 @@ def convert_one(
     markdown = result.markdown
     if not isinstance(markdown, str):
         raise TypeError("The conversion engine returned no Markdown string")
+    # Engines such as the ZIP converter echo the absolute source path; keep local paths out of the output.
+    for local in {str(source), str(source.resolve())}:
+        markdown = markdown.replace(local, source.name)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name("." + target.name + "." + uuid.uuid4().hex + ".tmp")
     try:

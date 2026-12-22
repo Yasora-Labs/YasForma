@@ -10,19 +10,19 @@
 
 | Target | Artifact | End-user requirements |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Yasora-Studio-Windows-x64-Setup.exe` | Double-click install; no Python or uv. Start Menu. Optional Explorer right-click actions. |
-| macOS Apple Silicon | `Yasora-Studio-macOS-arm64.dmg` | Drag `.app` into Applications; no separate Python. Unsigned until signing configured. |
-| macOS Intel | `Yasora-Studio-macOS-x86_64.dmg` | Drag `.app` into Applications; no separate Python. Unsigned until signing configured. |
-| Ubuntu/Debian x64 | `Yasora-Studio-Linux-amd64.deb` | Install DEB; bundled Python. Host GUI/OS libraries still apply. |
-| Android 7.0+ | `Yasora-Studio-Android-signed.apk` when signing is configured, otherwise `Yasora-Studio-Android-DEBUG.apk` | Android app with **limited, separate offline converter**, not Microsoft MarkItDown. |
+| Windows 10/11 x64 | `YasForma-Windows-x64-Setup.exe` | Double-click install; no Python or uv. Start Menu. Optional Explorer right-click actions. |
+| macOS Apple Silicon | `YasForma-macOS-arm64.dmg` | Drag `.app` into Applications; no separate Python. Unsigned until signing configured. |
+| macOS Intel | `YasForma-macOS-x86_64.dmg` | Drag `.app` into Applications; no separate Python. Unsigned until signing configured. |
+| Ubuntu/Debian x64 | `YasForma-Linux-amd64.deb` | Install DEB; bundled Python. Host GUI/OS libraries still apply. |
+| Android 7.0+ | `YasForma-Android-signed.apk` when signing is configured, otherwise `YasForma-Android-DEBUG.apk` | Android app with **limited, separate offline converter**, not Microsoft MarkItDown. |
 
 ### Desktop features
 
 - Jasmine Glass UI with batch queue and live Markdown preview/editor: choose files or folders, convert folders recursively, inspect and edit converted Markdown, view progress and logs, choose output destination, cancel after the current file, and choose collision handling (`Skip existing`, `Rename with suffix`, or `Overwrite`), with per-user settings persistence.
-- First-run default output: `~/Documents/Yasora Markdown Studio` (Windows: `%USERPROFILE%\Documents\Yasora Markdown Studio`; path can be changed).
+- First-run default output: `~/Documents/YasForma` (Windows: `%USERPROFILE%\Documents\YasForma`; path can be changed).
 - Fully local conversions by default. The bundled MarkItDown library performs the conversion; the app does not upload user documents. Cloud-supported MarkItDown extras may require explicitly configured third-party cloud services.
 - Retains original extensions in generated names (`report.pdf.md`, `report.docx.md`) to avoid output collisions. Input documents are never modified.
-- **Check Updates** button checks stable MarkItDown on PyPI and the Yasora GitHub Releases API. It does not silently download or execute code. Upgrade by installing a newly built, tested release containing the newer engine.
+- **Check Updates** button checks stable MarkItDown on PyPI and the YasForma GitHub Releases API. It does not silently download or execute code. Upgrade by installing a newly built, tested release containing the newer engine.
 - Windows installer registers Start Menu launcher and optional per-user Explorer file/folder context actions. The Desktop shortcut is opt-in to avoid problems with redirected/protected Desktop folders.
 
 ### Android feature distinction

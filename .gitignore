@@ -20,3 +20,4 @@ android/app/build/
 .env.*
 *.log
 .DS_Store
+src/yasforma/assets/studio.icns

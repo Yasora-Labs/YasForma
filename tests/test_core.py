@@ -8,11 +8,11 @@ from urllib.error import URLError
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from yasora_studio.paths import source_items
-from yasora_studio.converter import convert_one, resolve_destination
-from yasora_studio.ollama import list_models, summarize_markdown
-from yasora_studio.settings import default_settings, load_settings, save_settings
-from yasora_studio.updates import RELEASES, installed_engine_version, latest_versions
+from yasforma.paths import source_items
+from yasforma.converter import convert_one, resolve_destination
+from yasforma.ollama import list_models, summarize_markdown
+from yasforma.settings import default_settings, load_settings, save_settings
+from yasforma.updates import RELEASES, installed_engine_version, latest_versions
 
 
 class FakeEngine:
@@ -108,7 +108,7 @@ class UpdateCheckTests(unittest.TestCase):
     def test_latest_versions_offline_graceful(self):
         from unittest.mock import patch
 
-        with patch("yasora_studio.updates.urlopen", side_effect=URLError("offline")):
+        with patch("yasforma.updates.urlopen", side_effect=URLError("offline")):
             info = latest_versions(timeout=0.1)
         self.assertEqual(info["engine_latest"], "unavailable")
         self.assertEqual(info["app_latest"], "unavailable")

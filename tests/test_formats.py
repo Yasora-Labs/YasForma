@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).parent))
-from yasora_studio.converter import convert_one  # noqa: E402
+from yasforma.converter import convert_one  # noqa: E402
 from fixtures import make  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -34,8 +34,11 @@ class FormatGoldenTests(unittest.TestCase):
                 got = self.convert(f"sample.{ext}").strip()
                 self.assertEqual(got, (GOLDEN / f"sample.{ext}.md").read_text(encoding="utf-8").strip())
 
-    def test_zip_contains_inner_text(self):
-        self.assertIn("Héllo Wörld", self.convert("sample.zip"))
+    def test_zip_contains_inner_text_without_absolute_path(self):
+        got = self.convert("sample.zip")
+        self.assertIn("Héllo Wörld", got)
+        self.assertNotIn(self.tmp.name, got)
+        self.assertIn("sample.zip", got)
 
     def test_malformed_binary_rejected(self):
         for name in ("malformed.docx", "malformed.pdf"):

@@ -1,6 +1,6 @@
-# Roadmap — Yasora Markdown Studio (proposed: YasForma)
+# Roadmap — YasForma
 
-Proposed rebrand: **Yasora Markdown Studio → YasForma** (pending trademark and name availability verification; canonical repository remains `Yasora-Labs/Yasora-Markdown-Studio` until confirmed).
+The product is named **YasForma**; trademark and name availability verification is still pending. Canonical repository: `Yasora-Labs/YasForma`.
 
 ## Stage 1 — Foundation, UI Craft, Preview & Build Verification (Completed)
 
@@ -21,7 +21,7 @@ Proposed rebrand: **Yasora Markdown Studio → YasForma** (pending trademark and
 
 ## Stage 3 — Optional Local AI & Cross-Platform Expansion
 
-- [x] Strictly opt-in local Ollama connector (`src/yasora_studio/ollama.py`, disabled by default, localhost-only) with unit tests and preview-bar entry point.
+- [x] Strictly opt-in local Ollama connector (`src/yasforma/ollama.py`, disabled by default, localhost-only) with unit tests and preview-bar entry point.
 - [x] Upgrade CI workflows (`verify` fast job on push/PR + native installer matrix) and add Linux AppImage spec (`packaging/linux/AppImage.md`).
 - [ ] Evaluate iOS PWA / companion architecture and full Linux AppImage packaging.
 - [ ] Complete organization-wide release QA, code signing (Authenticode, Apple Developer ID + notarization, persistent Android keystore), and store/privacy compliance gates before any public stable release.
