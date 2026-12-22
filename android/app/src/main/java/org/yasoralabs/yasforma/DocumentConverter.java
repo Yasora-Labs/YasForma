@@ -24,6 +24,8 @@ public final class DocumentConverter {
     private DocumentConverter() {}
     public static final int MAX_SOURCE_BYTES = 20 * 1024 * 1024;
     private static final int MAX_UNCOMPRESSED_ENTRY = 8 * 1024 * 1024;
+    private static final long MAX_TOTAL_UNCOMPRESSED = 24L * 1024 * 1024;
+    private static final int MAX_ARCHIVE_ENTRIES = 200;
     private static final Pattern SLIDE = Pattern.compile("ppt/slides/slide(\\d+)\\.xml");
 
     public static String convert(String name, byte[] data) throws Exception {
@@ -40,7 +42,7 @@ public final class DocumentConverter {
             case ".docx": return title + docxToMarkdown(data);
             case ".pptx": return title + pptxToMarkdown(data);
             case ".xlsx": return title + xlsxToMarkdown(data);
-            case ".pdf": throw new UnsupportedOperationException("PDF conversion is available in the Windows MarkItDown app, not this offline Android MVP.");
+            case ".pdf": throw new UnsupportedOperationException("PDF conversion is available in the YasForma desktop app, not this offline Android companion.");
             default: throw new UnsupportedOperationException("Unsupported format: " + ext + ". Supported: TXT, MD, HTML, CSV, JSON, XML, DOCX, PPTX, XLSX.");
         }
     }
@@ -159,26 +161,45 @@ public final class DocumentConverter {
         for(int i=0;i<list.getLength();i++) sb.append(list.item(i).getTextContent());
         return sb.toString();
     }
+    private static boolean hasZipMagic(byte[] data) {
+        return data.length >= 4 && data[0] == 'P' && data[1] == 'K'
+                && ((data[2] == 3 && data[3] == 4) || (data[2] == 5 && data[3] == 6) || (data[2] == 7 && data[3] == 8));
+    }
+    private static void requireZip(byte[] data, String kind) {
+        if (!hasZipMagic(data)) throw new IllegalArgumentException("Not a valid " + kind + " file: missing ZIP header.");
+    }
     private static byte[] getZipEntry(byte[] data, String entryName) throws Exception {
+        long[] total = new long[]{0L};
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(data))) {
-            ZipEntry entry;
+            ZipEntry entry; int count = 0;
             while ((entry = zis.getNextEntry()) != null) {
-                if (entryName.equals(entry.getName())) return readEntry(zis);
+                if (++count > MAX_ARCHIVE_ENTRIES) throw new IllegalArgumentException("Archive contains too many entries.");
+                if (entryName.equals(entry.getName())) return readEntry(zis, total);
             }
         }
         return null;
     }
-    private static byte[] readEntry(ZipInputStream zis) throws Exception {
+    private static byte[] readEntry(ZipInputStream zis, long[] totalBytes) throws Exception {
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         byte[] buf=new byte[8192]; int n;
         while ((n=zis.read(buf))!=-1) {
             if (out.size()+n>MAX_UNCOMPRESSED_ENTRY) throw new IllegalArgumentException("Archive entry too large.");
+            totalBytes[0]+=n;
+            if (totalBytes[0]>MAX_TOTAL_UNCOMPRESSED) throw new IllegalArgumentException("Archive total uncompressed size limit exceeded.");
             out.write(buf,0,n);
         }
         return out.toByteArray();
     }
+    private static int safeSlideNumber(String name) {
+        Matcher m=SLIDE.matcher(name);
+        if(!m.matches()) return 0;
+        String digits=m.group(1);
+        if(digits.length()>9) return Integer.MAX_VALUE;
+        try { return Integer.parseInt(digits); } catch(NumberFormatException ignored) { return Integer.MAX_VALUE; }
+    }
 
     private static String docxToMarkdown(byte[] data) throws Exception {
+        requireZip(data, "DOCX");
         byte[] xml = getZipEntry(data, "word/document.xml");
         if (xml==null) throw new IllegalArgumentException("Not a valid DOCX file: word/document.xml missing.");
         Document doc=parseXml(xml); StringBuilder out=new StringBuilder();
@@ -200,16 +221,23 @@ public final class DocumentConverter {
         return out.length()==0?"_(No extractable text)_\n":out.toString();
     }
     private static String pptxToMarkdown(byte[] data) throws Exception {
-        List<String> names=new ArrayList<>();
-        try(ZipInputStream zis=new ZipInputStream(new ByteArrayInputStream(data))){ ZipEntry e;
-            while((e=zis.getNextEntry())!=null){ if(SLIDE.matcher(e.getName()).matches()) names.add(e.getName()); }
+        requireZip(data, "PPTX");
+        java.util.Map<String, byte[]> slides = new java.util.HashMap<>();
+        long[] total = new long[]{0L};
+        try(ZipInputStream zis=new ZipInputStream(new ByteArrayInputStream(data))){
+            ZipEntry e; int count = 0;
+            while((e=zis.getNextEntry())!=null){
+                if(++count > MAX_ARCHIVE_ENTRIES) throw new IllegalArgumentException("Archive contains too many entries.");
+                if(SLIDE.matcher(e.getName()).matches()) slides.put(e.getName(), readEntry(zis, total));
+            }
         }
-        Collections.sort(names, Comparator.comparingInt(n->{ Matcher m=SLIDE.matcher(n); return m.matches()?Integer.parseInt(m.group(1)):0; }));
+        List<String> names=new ArrayList<>(slides.keySet());
+        Collections.sort(names, Comparator.comparingInt(DocumentConverter::safeSlideNumber));
         StringBuilder out=new StringBuilder();
         for(String name:names) {
             Matcher m=SLIDE.matcher(name); m.matches(); String num=m.group(1);
             out.append("## Slide ").append(num).append("\n\n");
-            byte[] xml=getZipEntry(data,name);
+            byte[] xml=slides.get(name);
             if(xml==null)continue;
             for(Element p:elements(parseXml(xml),"p")){
                 String line=joinedText(p,"t").trim(); if(!line.isEmpty())out.append(line).append("\n\n");
@@ -218,18 +246,27 @@ public final class DocumentConverter {
         return out.length()==0?"_(No extractable slide text)_\n":out.toString();
     }
     private static String xlsxToMarkdown(byte[] data) throws Exception {
-        List<String> shared=new ArrayList<>();
-        byte[] sst=getZipEntry(data,"xl/sharedStrings.xml");
-        if(sst!=null) for(Element si:elements(parseXml(sst),"si")) shared.add(joinedText(si,"t"));
-        List<String> sheets=new ArrayList<>();
-        try(ZipInputStream zis=new ZipInputStream(new ByteArrayInputStream(data))){ ZipEntry e;
-            while((e=zis.getNextEntry())!=null) if(e.getName().matches("xl/worksheets/sheet\\d+\\.xml")) sheets.add(e.getName());
+        requireZip(data, "XLSX");
+        byte[] sst = null;
+        java.util.Map<String, byte[]> sheetData = new java.util.HashMap<>();
+        long[] total = new long[]{0L};
+        try(ZipInputStream zis=new ZipInputStream(new ByteArrayInputStream(data))){
+            ZipEntry e; int count = 0;
+            while((e=zis.getNextEntry())!=null){
+                if(++count > MAX_ARCHIVE_ENTRIES) throw new IllegalArgumentException("Archive contains too many entries.");
+                String ename=e.getName();
+                if("xl/sharedStrings.xml".equals(ename)) sst=readEntry(zis, total);
+                else if(ename.matches("xl/worksheets/sheet\\d+\\.xml")) sheetData.put(ename, readEntry(zis, total));
+            }
         }
+        List<String> shared=new ArrayList<>();
+        if(sst!=null) for(Element si:elements(parseXml(sst),"si")) shared.add(joinedText(si,"t"));
+        List<String> sheets=new ArrayList<>(sheetData.keySet());
         Collections.sort(sheets);
         StringBuilder out=new StringBuilder();
         for(String path:sheets){
             out.append("## ").append(path.substring(path.lastIndexOf('/')+1).replace(".xml", "")).append("\n\n");
-            byte[] xml=getZipEntry(data,path); if(xml==null)continue;
+            byte[] xml=sheetData.get(path); if(xml==null)continue;
             List<List<String>> rows=new ArrayList<>();
             for(Element row:elements(parseXml(xml),"row")) {
                 List<String> values=new ArrayList<>();

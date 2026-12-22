@@ -133,6 +133,47 @@ class OllamaConnectorTests(unittest.TestCase):
         res = summarize_markdown("# Title", enabled=True, endpoint="https://example.com:11434")
         self.assertFalse(res.ok)
         self.assertIn("local-only", res.error.lower())
+        res_userinfo = summarize_markdown("# Title", enabled=True, endpoint="http://evil.com@127.0.0.1:11434")
+        self.assertFalse(res_userinfo.ok)
+        self.assertIn("local-only", res_userinfo.error.lower())
+
+    def test_zip_and_pdf_magic_and_bomb_limits(self):
+        import zipfile
+
+        with TemporaryDirectory() as root:
+            base = Path(root)
+            fake_zip = base / "fake.docx"
+            fake_zip.write_bytes(b"PKnot a real zip")
+            self.assertRaises(ValueError, convert_one, fake_zip, base / "out1.md", factory=FakeEngine)
+
+            fake_pdf = base / "fake.pdf"
+            fake_pdf.write_bytes(b"hello %PDF-1.4\nnot really a pdf")
+            self.assertRaises(ValueError, convert_one, fake_pdf, base / "out2.md", factory=FakeEngine)
+
+            bomb = base / "bomb.zip"
+            with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for i in range(501):
+                    zf.writestr(f"f{i}.txt", "a")
+            self.assertRaises(ValueError, convert_one, bomb, base / "out3.md", factory=FakeEngine)
+
+            ratio_bomb = base / "ratio.zip"
+            with zipfile.ZipFile(ratio_bomb, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("big.txt", " " * (2 * 1024 * 1024))
+            self.assertRaises(ValueError, convert_one, ratio_bomb, base / "out4.md", factory=FakeEngine)
+
+            nested = base / "nested.zip"
+            buf = BytesIO()
+            with zipfile.ZipFile(buf, "w") as z3:
+                z3.writestr("leaf.txt", "hi")
+            buf2 = BytesIO()
+            with zipfile.ZipFile(buf2, "w") as z2:
+                z2.writestr("d3.zip", buf.getvalue())
+            buf1 = BytesIO()
+            with zipfile.ZipFile(buf1, "w") as z1:
+                z1.writestr("d2.zip", buf2.getvalue())
+            with zipfile.ZipFile(nested, "w") as z0:
+                z0.writestr("d1.zip", buf1.getvalue())
+            self.assertRaises(ValueError, convert_one, nested, base / "out5.md", factory=FakeEngine)
 
     def test_graceful_fallback_when_absent(self):
         def offline(*_args, **_kwargs):

@@ -1,8 +1,10 @@
 # Bundled with each desktop release; no Python/pip required by end users.
 markitdown[all]==0.1.9
 pyinstaller==6.22.3
+# Upgrade cryptography to >=50 everywhere except Intel macOS (fixes PYSEC-2026-3552/3553/3554).
 # cryptography>=49 dropped macOS x86_64/universal2 wheels; building from source links Homebrew OpenSSL and breaks PyInstaller PDF support on macOS Intel.
-cryptography<49
+cryptography>=50.0.0; sys_platform != "darwin" or platform_machine != "x86_64"
+cryptography<49; sys_platform == "darwin" and platform_machine == "x86_64"
 # Build-time test fixture generators (not required from end users)
 python-docx==1.2.0
 reportlab==4.4.2
