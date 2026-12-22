@@ -101,15 +101,30 @@ public final class DocumentConverter {
     }
     private static String hashes(int count) { StringBuilder s=new StringBuilder(); for(int i=0;i<count;i++) s.append('#'); return s.toString(); }
 
+    private static void feature(DocumentBuilderFactory f, String name, boolean value) {
+        try {
+            f.setFeature(name, value);
+        } catch (javax.xml.parsers.ParserConfigurationException ignored) {
+        }
+    }
+
     private static Document parseXml(byte[] bytes) throws Exception {
+        if (new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains("<!DOCTYPE")) {
+            throw new IllegalArgumentException("XML documents with a DOCTYPE are not supported");
+        }
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setNamespaceAware(true);
-        f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        f.setFeature("http://xml.org/sax/features/external-general-entities", false);
-        f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-        f.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-        f.setXIncludeAware(false);
+        // Android's parser rejects several JAXP features with ParserConfigurationException; it never loads
+        // external entities/DTDs, and DOCTYPE is refused explicitly below, so unsupported hardening flags are skipped.
+        feature(f, XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        feature(f, "http://apache.org/xml/features/disallow-doctype-decl", true);
+        feature(f, "http://xml.org/sax/features/external-general-entities", false);
+        feature(f, "http://xml.org/sax/features/external-parameter-entities", false);
+        feature(f, "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+        try {
+            f.setXIncludeAware(false);
+        } catch (UnsupportedOperationException ignored) {
+        }
         f.setExpandEntityReferences(false);
         // Android's libcore XMLConstants omits JAXP 1.5 accessExternal* constants; apply when supported.
         for (String prop : new String[]{
