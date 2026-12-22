@@ -1,4 +1,4 @@
-"""WCAG AA contrast for the pinned Yasora Design System v0.2.0 palette (desktop dark, Android light)."""
+"""WCAG AA contrast for the pinned Yasora Design System v0.4.0 palette (desktop dark, Android light)."""
 import re, sys, unittest
 from pathlib import Path
 

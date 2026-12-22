@@ -33,13 +33,13 @@ public final class MainActivity extends Activity {
     private static final int SAVE_MARKDOWN = 102;
 
     // Warm jasmine paper Glass UI tokens
-    private static final int COLOR_BG = Color.rgb(243, 240, 250);
-    private static final int COLOR_SURFACE = Color.rgb(250, 248, 255);
+    private static final int COLOR_BG = Color.rgb(255, 255, 255);
+    private static final int COLOR_SURFACE = Color.rgb(246, 246, 245);
     private static final int COLOR_PREVIEW = Color.rgb(255, 255, 255);
-    private static final int COLOR_BORDER = Color.rgb(213, 211, 224);
-    private static final int COLOR_TEXT = Color.rgb(27, 26, 39);
-    private static final int COLOR_SECONDARY = Color.rgb(74, 70, 96);
-    private static final int COLOR_MUTED = Color.rgb(95, 90, 120);
+    private static final int COLOR_BORDER = Color.rgb(233, 233, 230);
+    private static final int COLOR_TEXT = Color.rgb(27, 27, 26);
+    private static final int COLOR_SECONDARY = Color.rgb(72, 72, 70);
+    private static final int COLOR_MUTED = Color.rgb(107, 107, 104);
     private static final int COLOR_ACCENT = Color.rgb(31, 95, 168);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();

@@ -26,19 +26,19 @@ POLICY_LABELS = {
 }
 LABEL_TO_POLICY = {v: k for k, v in POLICY_LABELS.items()}
 
-# Yasora Design System v0.2.0 (120553b) Optical Glass dark ramp; YasForma accent = blue-300
-BG = "#1B1A27"
-SURFACE = "#222132"
-RAISED = "#2B2A3E"
-BORDER = "#3A3852"
-TEXT = "#F4F1FB"
-SECONDARY = "#BDB8D2"
-MUTED = "#9D98B4"
+# Yasora Design System v0.4.0 (f49689c) Midnight glass dark ramp; YasForma accent = blue-300
+BG = "#070707"
+SURFACE = "#0F0F0F"
+RAISED = "#1D1D1D"
+BORDER = "#262626"
+TEXT = "#F5F5F5"
+SECONDARY = "#C7C7C7"
+MUTED = "#989898"
 ACCENT = "#7DB4EE"
 ACCENT_HOVER = "#9CC6F3"
-ACCENT_TEXT = "#1B1A27"
-HOVER = "#3A3852"
-EDITOR_BG = "#14131E"
+ACCENT_TEXT = "#1B1B1A"
+HOVER = "#262626"
+EDITOR_BG = "#0B0B0B"
 
 
 def _ui_font() -> str:
