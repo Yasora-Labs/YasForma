@@ -19,6 +19,7 @@ args = [
     "--collect-all", "numpy", "--collect-all", "mammoth",
     "--collect-all", "pptx", "--collect-all", "openpyxl",
     "--collect-all", "azure.ai", "--collect-all", "azure.identity",
+    "--exclude-module", "speech_recognition",
     "--collect-submodules", "win32com" if sys.platform == "win32" else "lxml",
 ]
 if sys.platform in {"win32", "darwin"}:

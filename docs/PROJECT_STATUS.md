@@ -5,20 +5,21 @@
 - **Desktop engine:** Microsoft MarkItDown `0.1.9` (local-first, offline conversion).
 - **Android engine:** Independent offline Java converter (TXT, MD, HTML, CSV, JSON, XML, DOCX, PPTX, XLSX; no PDF/OCR).
 
-## Current Stage
+## Completed Milestones
 
-**Stage 1 (Upgrade & Stabilization):**
-- Upgrade plan folded into `docs/` (`ROADMAP.md`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`, `SECURITY.md`, `TOOLCHAIN.md`).
-- Shared jasmine Glass UI direction and `unslop` pass applied to desktop and Android interfaces, plus desktop Markdown preview/editor pane.
-- Android `DocumentConverter.java` XML parser compatibility fixed for Android SDK 35.
+- **Stage 1 (Verified):**
+  - Upgrade plan folded into `docs/` (`ROADMAP.md`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`, `SECURITY.md`, `TOOLCHAIN.md`).
+  - Shared jasmine Glass UI and `unslop` pass applied to desktop and Android interfaces, plus desktop Markdown preview/editor pane.
+  - Android `DocumentConverter.java` XML parser compatibility fixed for Android SDK 35; `:app:testDebugUnitTest` and `:app:assembleDebug` passing.
+  - macOS `arm64` frozen `.app` and `.dmg` built and verified against all 5 conversion smoke tests (`.html`, `.docx`, `.pptx`, `.xlsx`, `.pdf`).
+- **Stage 2 (In Progress):**
+  - Batch queue management (per-file status, remove, clear completed, retry failed) and graceful drag-and-drop / macOS OpenDocument support.
+  - Transitive license inventory (`docs/LICENSES_INVENTORY.md`), `speech_recognition/flac-mac` PyInstaller exclusion, and optional engine evaluation (`docs/OPTIONAL_ENGINES.md`).
 
-## Verification & Release Gates
+## Pending Before Public Release
 
-- **Verified locally (macOS arm64):** Python unit tests, Android Gradle unit tests + debug APK build, and macOS desktop build/smoke tests (see latest QA report).
-- **Pending before public release:**
-  - Windows x64 Inno Setup build and clean VM install/uninstall verification.
-  - macOS Intel (`x86_64`) build, Apple Developer ID signing, and notarization.
-  - Linux `amd64` `.deb` build and clean Ubuntu/Debian verification.
-  - Physical Android device / emulator UI verification and persistent release keystore configuration.
-  - Full transitive third-party license inventory for `markitdown[all]` binary distribution.
-  - Trademark/name availability check before any public rename to YasForma.
+- Windows x64 Inno Setup build and clean VM install/uninstall verification.
+- macOS Intel (`x86_64`) build, Apple Developer ID signing, and notarization.
+- Linux `amd64` `.deb` build and clean Ubuntu/Debian verification.
+- Physical Android device / emulator UI verification and persistent release keystore configuration.
+- Trademark/name availability check before any public rename to YasForma.

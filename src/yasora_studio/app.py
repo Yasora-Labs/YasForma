@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import os
 import queue
+import shlex
 import subprocess
 import sys
 import threading
@@ -51,6 +52,9 @@ class Studio:
     def __init__(self, root: tk.Tk, initial_path: str | None = None):
         self.root = root
         self.sources: list[Path] = []
+        self.row_paths: dict[str, Path] = {}
+        self.row_by_key: dict[str, str] = {}
+        self.row_status: dict[str, str] = {}
         self.output_map: dict[str, Path] = {}
         self.events: queue.Queue = queue.Queue()
         self.cancel = threading.Event()
@@ -62,11 +66,12 @@ class Studio:
         self.counter = tk.StringVar(value="0 selected")
         self.preview_title = tk.StringVar(value="Markdown preview")
         self.root.title(f"Yasora Markdown Studio {VERSION}")
-        self.root.geometry("1040x700")
-        self.root.minsize(780, 560)
+        self.root.geometry("1080x720")
+        self.root.minsize(800, 580)
         self.root.configure(bg=BG)
         self._icon()
         self._build()
+        self._bind_drop_handlers()
         if initial_path:
             self.add_sources([Path(initial_path)])
         self.root.after(100, self._drain_events)
@@ -123,7 +128,6 @@ class Studio:
         root_frame = ttk.Frame(self.root, style="Y.TFrame", padding=(24, 20))
         root_frame.pack(fill="both", expand=True)
 
-        # Header with flat jasmine blossom mark
         header = ttk.Frame(root_frame, style="Y.TFrame")
         header.pack(fill="x", pady=(0, 16))
         self._draw_jasmine_mark(header).pack(side="left", padx=(0, 12))
@@ -137,7 +141,6 @@ class Studio:
         ).pack(anchor="w", pady=(2, 0))
         ttk.Button(header, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
 
-        # Main split workspace: left queue & controls, right Markdown preview/editor
         panes = ttk.Panedwindow(root_frame, orient="horizontal", style="Y.TPanedwindow")
         panes.pack(fill="both", expand=True)
 
@@ -150,16 +153,23 @@ class Studio:
         actions.pack(fill="x", pady=(0, 12))
         ttk.Button(actions, text="Add files", style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Add folder", style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Remove", style="Y.TButton", command=self._remove_selected).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Clear done", style="Y.TButton", command=self._clear_done).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Clear", style="Y.TButton", command=self._clear).pack(side="left")
         ttk.Label(actions, textvariable=self.counter, style="Muted.TLabel").pack(side="right")
 
         table_box = tk.Frame(left, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
         table_box.pack(fill="both", expand=True)
-        columns = ("name", "type", "location")
+        columns = ("name", "type", "status", "location")
         self.table = ttk.Treeview(table_box, columns=columns, show="headings", style="Y.Treeview", height=8)
-        for key, heading, width in [("name", "Name", 200), ("type", "Kind", 72), ("location", "Folder", 260)]:
+        for key, heading, width in [
+            ("name", "Name", 180),
+            ("type", "Kind", 64),
+            ("status", "Status", 92),
+            ("location", "Folder", 220),
+        ]:
             self.table.heading(key, text=heading)
-            self.table.column(key, width=width, minwidth=64, stretch=key == "location")
+            self.table.column(key, width=width, minwidth=56, stretch=key == "location")
         self.table.pack(fill="both", expand=True)
         self.table.bind("<<TreeviewSelect>>", self._on_select_row)
 
@@ -192,6 +202,8 @@ class Studio:
         control.pack(fill="x", pady=(0, 12))
         self.convert_button = ttk.Button(control, text="Convert to Markdown", style="Accent.TButton", command=self._start)
         self.convert_button.pack(side="left", padx=(0, 8))
+        self.retry_button = ttk.Button(control, text="Retry failed", style="Y.TButton", command=self._retry_failed, state="disabled")
+        self.retry_button.pack(side="left", padx=(0, 8))
         self.cancel_button = ttk.Button(control, text="Cancel", style="Y.TButton", command=self.cancel.set, state="disabled")
         self.cancel_button.pack(side="left", padx=(0, 8))
         ttk.Button(control, text="Open output", style="Y.TButton", command=self._open_output).pack(side="left")
@@ -214,7 +226,6 @@ class Studio:
         self.log.configure(state="disabled")
         self._log("Ready. Add files or a folder to begin.")
 
-        # Right panel: Markdown preview & editor
         preview_bar = ttk.Frame(right, style="Card.TFrame")
         preview_bar.pack(fill="x", pady=(0, 8))
         ttk.Label(preview_bar, textvariable=self.preview_title, style="CardMuted.TLabel").pack(side="left")
@@ -238,11 +249,48 @@ class Studio:
         self.editor.pack(fill="both", expand=True)
         self.editor.insert("1.0", "Converted Markdown will appear here for review and editing.\n\nOriginal source files are never modified.")
 
+    def _bind_drop_handlers(self) -> None:
+        if sys.platform == "darwin":
+            try:
+                self.root.createcommand("::tk::mac::OpenDocument", lambda *paths: self.add_sources([Path(p) for p in paths]))
+            except tk.TclError:
+                pass
+        # Optional tkinterdnd2 support when present; standard Tkinter falls back gracefully.
+        if hasattr(self.table, "drop_target_register") and hasattr(self.table, "dnd_bind"):
+            try:
+                self.table.drop_target_register("DND_Files")
+                self.table.dnd_bind("<<Drop>>", self._on_tkdnd_drop)
+            except tk.TclError:
+                pass
+
+    def _on_tkdnd_drop(self, event: object) -> None:
+        data = getattr(event, "data", "")
+        if not isinstance(data, str) or not data.strip():
+            return
+        try:
+            tokens = self.root.tk.splitlist(data)
+        except tk.TclError:
+            tokens = shlex.split(data)
+        self.add_sources([Path(p) for p in tokens])
+
     def _log(self, message: str) -> None:
         self.log.configure(state="normal")
         self.log.insert("end", message + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def _set_row_status(self, iid: str, status: str) -> None:
+        if not self.table.exists(iid):
+            return
+        self.row_status[iid] = status
+        vals = list(self.table.item(iid, "values"))
+        if len(vals) == 4:
+            vals[2] = status
+            self.table.item(iid, values=vals)
+
+    def _update_retry_state(self) -> None:
+        has_failed = any(s == "Failed" for s in self.row_status.values())
+        self.retry_button.configure(state="normal" if (has_failed and not self.busy) else "disabled")
 
     def _load_preview(self, md_path: Path) -> None:
         if not md_path.is_file():
@@ -261,11 +309,7 @@ class Studio:
         selected = self.table.selection()
         if not selected:
             return
-        item_values = self.table.item(selected[0], "values")
-        if not item_values:
-            return
-        name = item_values[0]
-        target = self.output_map.get(name)
+        target = self.output_map.get(selected[0])
         if target:
             self._load_preview(target)
 
@@ -291,14 +335,49 @@ class Studio:
     def add_sources(self, paths: list[Path]) -> None:
         if self.busy:
             return
-        old = {os.path.normcase(str(p)) for p in self.sources}
         for p in paths:
             path = p.expanduser().absolute()
-            if path.exists() and not path.is_symlink() and os.path.normcase(str(path)) not in old:
+            key = os.path.normcase(str(path))
+            if path.exists() and not path.is_symlink() and key not in self.row_by_key:
                 self.sources.append(path)
-                self.table.insert("", "end", values=(path.name, "Folder" if path.is_dir() else "File", str(path.parent)))
-                old.add(os.path.normcase(str(path)))
+                iid = self.table.insert("", "end", values=(path.name, "Folder" if path.is_dir() else "File", "Queued", str(path.parent)))
+                self.row_paths[iid] = path
+                self.row_by_key[key] = iid
+                self.row_status[iid] = "Queued"
         self.counter.set(f"{len(self.sources)} selected")
+        self._update_retry_state()
+
+    def _remove_selected(self) -> None:
+        if self.busy:
+            return
+        for iid in self.table.selection():
+            path = self.row_paths.pop(iid, None)
+            if path:
+                key = os.path.normcase(str(path))
+                self.row_by_key.pop(key, None)
+                self.sources = [s for s in self.sources if os.path.normcase(str(s)) != key]
+            self.row_status.pop(iid, None)
+            self.output_map.pop(iid, None)
+            self.table.delete(iid)
+        self.counter.set(f"{len(self.sources)} selected")
+        self._update_retry_state()
+
+    def _clear_done(self) -> None:
+        if self.busy:
+            return
+        done_iids = [iid for iid, st in list(self.row_status.items()) if st in {"Converted", "Skipped"}]
+        for iid in done_iids:
+            path = self.row_paths.pop(iid, None)
+            if path:
+                key = os.path.normcase(str(path))
+                self.row_by_key.pop(key, None)
+                self.sources = [s for s in self.sources if os.path.normcase(str(s)) != key]
+            self.row_status.pop(iid, None)
+            self.output_map.pop(iid, None)
+            if self.table.exists(iid):
+                self.table.delete(iid)
+        self.counter.set(f"{len(self.sources)} selected")
+        self._update_retry_state()
 
     def _select_files(self) -> None:
         chosen = filedialog.askopenfilenames(title="Select documents")
@@ -318,15 +397,28 @@ class Studio:
         if self.busy:
             return
         self.sources.clear()
+        self.row_paths.clear()
+        self.row_by_key.clear()
+        self.row_status.clear()
         self.output_map.clear()
         for entry in self.table.get_children():
             self.table.delete(entry)
         self.counter.set("0 selected")
+        self._update_retry_state()
 
     def _start(self) -> None:
+        self._run_queue(self.sources)
+
+    def _retry_failed(self) -> None:
+        failed_paths = [self.row_paths[iid] for iid, st in self.row_status.items() if st == "Failed" and iid in self.row_paths]
+        if not failed_paths:
+            return
+        self._run_queue(failed_paths)
+
+    def _run_queue(self, selected_sources: list[Path]) -> None:
         if self.busy:
             return
-        if not self.sources:
+        if not selected_sources:
             messagebox.showinfo("Select documents", "Add at least one file or folder first.")
             return
         destination = Path(self.output.get().strip()).expanduser()
@@ -336,37 +428,57 @@ class Studio:
         if not destination.is_absolute():
             messagebox.showerror("Output folder", "Use an absolute output directory.")
             return
-        pairs = source_items(self.sources, destination)
-        if not pairs:
+        # Map each discovered item back to its queue row (file or parent folder)
+        work_items: list[tuple[str, Path, Path]] = []
+        for src in selected_sources:
+            key = os.path.normcase(str(src))
+            iid = self.row_by_key.get(key, "")
+            pairs = source_items([src], destination)
+            if not pairs and iid:
+                self._set_row_status(iid, "Skipped")
+                continue
+            if iid:
+                self._set_row_status(iid, "Queued")
+            for item_src, rel in pairs:
+                work_items.append((iid, item_src, rel))
+        if not work_items:
             messagebox.showinfo("No supported documents", "No matching files found. Check the selected paths.")
             return
         self.busy = True
         self.cancel.clear()
         self.convert_button.configure(state="disabled")
+        self.retry_button.configure(state="disabled")
         self.cancel_button.configure(state="normal")
-        self.progress.configure(maximum=len(pairs), value=0)
-        self.status.set(f"Converting {len(pairs)} document(s)...")
-        thread = threading.Thread(target=self._worker, args=(pairs, destination, self.overwrite.get()), daemon=True)
+        self.progress.configure(maximum=len(work_items), value=0)
+        self.status.set(f"Converting {len(work_items)} document(s)...")
+        thread = threading.Thread(target=self._worker, args=(work_items, destination, self.overwrite.get()), daemon=True)
         thread.start()
 
-    def _worker(self, pairs: list[tuple[Path, Path]], output: Path, overwrite: bool) -> None:
+    def _worker(self, items: list[tuple[str, Path, Path]], output: Path, overwrite: bool) -> None:
         done = skipped = failed = 0
         last_output: Path | None = None
-        for source, relative in pairs:
+        for iid, source, relative in items:
             if self.cancel.is_set():
                 break
+            if iid:
+                self.events.put(("row_status", (iid, "Converting")))
             target = output / relative
             try:
                 kind = convert_one(source, target, overwrite=overwrite)
                 if kind == "converted":
                     done += 1
+                    row_state = "Converted"
                 else:
                     skipped += 1
+                    row_state = "Skipped"
                 last_output = target
-                self.events.put(("converted", (source.name, str(target))))
+                if iid:
+                    self.events.put(("converted", (iid, row_state, str(target))))
                 self.events.put(("log", f"{kind.upper()}: {source.name} -> {relative}"))
             except Exception as exc:
                 failed += 1
+                if iid:
+                    self.events.put(("row_status", (iid, "Failed")))
                 self.events.put(("log", f"ERROR: {source}: {type(exc).__name__}: {exc}"))
             self.events.put(("progress", done + skipped + failed))
         self.events.put(("finished", (done, skipped, failed, self.cancel.is_set(), str(last_output) if last_output else "")))
@@ -377,9 +489,13 @@ class Studio:
                 kind, payload = self.events.get_nowait()
                 if kind == "log":
                     self._log(str(payload))
+                elif kind == "row_status":
+                    iid, state = payload
+                    self._set_row_status(iid, state)
                 elif kind == "converted":
-                    src_name, target_str = payload
-                    self.output_map[src_name] = Path(target_str)
+                    iid, row_state, target_str = payload
+                    self._set_row_status(iid, row_state)
+                    self.output_map[iid] = Path(target_str)
                 elif kind == "progress":
                     self.progress.configure(value=payload)
                 elif kind == "finished":
@@ -389,6 +505,7 @@ class Studio:
                     self.busy = False
                     self.convert_button.configure(state="normal")
                     self.cancel_button.configure(state="disabled")
+                    self._update_retry_state()
                     if last_str:
                         self._load_preview(Path(last_str))
                 elif kind == "updates":
