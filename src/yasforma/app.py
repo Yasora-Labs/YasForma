@@ -41,6 +41,13 @@ HOVER = "#262626"
 EDITOR_BG = "#0B0B0B"
 
 
+NAV_BREAKPOINT = 720  # px; below this the nav bar sits at the bottom, otherwise it floats on top
+
+
+def nav_placement(width: int) -> str:
+    return "top" if width >= NAV_BREAKPOINT else "bottom"
+
+
 def _ui_font() -> str:
     if sys.platform == "darwin":
         return "SF Pro Text"
@@ -140,20 +147,34 @@ class Studio:
         root_frame = ttk.Frame(self.root, style="Y.TFrame", padding=(24, 20))
         root_frame.pack(fill="both", expand=True)
 
-        header = ttk.Frame(root_frame, style="Y.TFrame")
-        header.pack(fill="x", pady=(0, 16))
-        self._draw_jasmine_mark(header).pack(side="left", padx=(0, 12))
-        title_col = ttk.Frame(header, style="Y.TFrame")
-        title_col.pack(side="left", fill="x", expand=True)
-        ttk.Label(title_col, text="YasForma", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(
-            title_col,
-            text=f"Local conversion · MarkItDown {installed_engine_version()}",
-            style="Secondary.TLabel",
-        ).pack(anchor="w", pady=(2, 0))
-        ttk.Button(header, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
+        style.configure("Nav.TButton", background=SURFACE, foreground=SECONDARY, padding=(16, 6), borderwidth=0, font=(ui, 10))
+        style.map("Nav.TButton", background=[("active", HOVER)])
+        style.configure("NavActive.TButton", background=RAISED, foreground=TEXT, padding=(16, 6), borderwidth=0, font=(ui, 10))
+        style.configure("Bar.TFrame", background=SURFACE)
+        style.configure("BarTitle.TLabel", background=SURFACE, foreground=TEXT, font=(ui, 14, "bold"))
+        style.configure("BarMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
 
-        panes = tk.PanedWindow(root_frame, orient="horizontal", bg=BG, bd=0, sashwidth=8, sashrelief="flat", opaqueresize=True)
+        # Floating nav bar: a hairline-bordered surface inset from the window edges.
+        self.nav = tk.Frame(root_frame, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1, padx=12, pady=8)
+        self.nav_mark = self._draw_jasmine_mark(self.nav)
+        self.nav_mark.configure(bg=SURFACE)
+        self.nav_mark.pack(side="left", padx=(0, 12))
+        title_col = ttk.Frame(self.nav, style="Bar.TFrame")
+        title_col.pack(side="left")
+        ttk.Label(title_col, text="YasForma", style="BarTitle.TLabel").pack(anchor="w")
+        ttk.Label(title_col, text=f"Local conversion · MarkItDown {installed_engine_version()}", style="BarMuted.TLabel").pack(anchor="w")
+        ttk.Button(self.nav, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
+        self.nav_tabs = {}
+        tabs = ttk.Frame(self.nav, style="Bar.TFrame")
+        tabs.pack(side="left", padx=(32, 0))
+        for name in ("Convert", "Preview"):
+            btn = ttk.Button(tabs, text=name, style="Nav.TButton", command=lambda n=name: self._select_nav(n))
+            btn.pack(side="left", padx=(0, 4))
+            self.nav_tabs[name] = btn
+        self.nav_side = ""
+        self.root.bind("<Configure>", self._place_nav, add="+")
+
+        self.panes = panes = tk.PanedWindow(root_frame, orient="horizontal", bg=BG, bd=0, sashwidth=8, sashrelief="flat", opaqueresize=True)
         panes.pack(fill="both", expand=True)
 
         left = ttk.Frame(panes, style="Y.TFrame", padding=(0, 0, 12, 0))
@@ -162,6 +183,8 @@ class Studio:
         panes.add(left, minsize=580, stretch="always", width=640)
         panes.add(right, minsize=340, stretch="always")
 
+        self._place_nav()
+        self._select_nav("Convert", focus=False)
         actions = ttk.Frame(left, style="Y.TFrame")
         actions.pack(fill="x", pady=(0, 12))
         ttk.Button(actions, text="Add files", width=10, style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
@@ -265,6 +288,21 @@ class Studio:
         )
         self.editor.pack(fill="both", expand=True)
         self.editor.insert("1.0", "Converted Markdown will appear here for review and editing.\n\nOriginal source files are never modified.")
+
+    def _place_nav(self, _event: object = None) -> None:
+        side = nav_placement(self.root.winfo_width())
+        if side == self.nav_side:
+            return
+        self.nav_side = side
+        self.nav.pack_forget()
+        # Re-anchor against the panes so the bar lands first (top) or last (bottom).
+        self.nav.pack(side=side, fill="x", pady=(0, 16) if side == "top" else (16, 0), **({"before": self.panes} if side == "top" else {}))
+
+    def _select_nav(self, name: str, focus: bool = True) -> None:
+        for key, btn in self.nav_tabs.items():
+            btn.configure(style="NavActive.TButton" if key == name else "Nav.TButton")
+        if focus:
+            (self.table if name == "Convert" else self.editor).focus_set()
 
     def _bind_drop_handlers(self) -> None:
         if sys.platform == "darwin":
