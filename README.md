@@ -1,8 +1,8 @@
-# Yasora Markdown Studio
+# YasForma — Intelligent Document & Productivity Studio
 
-**Open-source, cross-platform graphical document conversion — powered by Microsoft's [MarkItDown](https://github.com/microsoft/markitdown) on Windows, macOS and Linux.**
+**Transform documents into usable knowledge.** Local-first, cross-platform document conversion and Markdown editing — powered by Microsoft's [MarkItDown](https://github.com/microsoft/markitdown) on Windows, macOS and Linux.
 
-**Product:** Yasora-Labs · **App version:** 0.4.0-alpha (proposed future rebrand: *YasForma*, pending name/trademark review) · **Bundled desktop engine target:** MarkItDown 0.1.9 · **License:** MIT (application code). Independent project; not affiliated with or endorsed by Microsoft.
+**Product:** Yasora Labs · **App version:** 0.4.0-alpha (formerly *Yasora Markdown Studio*; trademark review pending) · **Bundled desktop engine target:** MarkItDown 0.1.9 · **License:** MIT (application code). Independent project; not affiliated with or endorsed by Microsoft.
 
 > **Release status (22 Dec 2026):** Stage 1 source and local macOS arm64 / Android debug builds verified. Windows, macOS Intel, Linux `.deb` native builds, code signing, Apple notarization, and physical device QA remain pending before any public stable release. Do not publish a public stable release before the checklist passes.
 
