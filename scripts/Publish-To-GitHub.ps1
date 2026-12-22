@@ -1,8 +1,8 @@
-# Windows PowerShell 5.1 compatible. Dry-run by default. Never overwrites an existing repository.
+﻿# Windows PowerShell 5.1 compatible. Dry-run by default. Never overwrites an existing repository.
 [CmdletBinding()]
 param([switch] $Publish, [switch] $StartBuild)
 $ErrorActionPreference = 'Stop'
-$repo = 'Yasora-Labs/Yasora-Markdown-Studio'
+$repo = 'Yasora-Labs/YasForma'
 if ($StartBuild -and -not $Publish) { throw 'StartBuild requires -Publish; preview mode cannot trigger build jobs.' }
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
