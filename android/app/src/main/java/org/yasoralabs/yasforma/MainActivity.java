@@ -13,6 +13,7 @@ import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -32,7 +33,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_DOCUMENT = 101;
     private static final int SAVE_MARKDOWN = 102;
 
-    // Warm jasmine paper Glass UI tokens
+    // Yasora Design System v0.4.0 light tokens
     private static final int COLOR_BG = Color.rgb(255, 255, 255);
     private static final int COLOR_SURFACE = Color.rgb(246, 246, 245);
     private static final int COLOR_PREVIEW = Color.rgb(255, 255, 255);
@@ -47,6 +48,8 @@ public final class MainActivity extends Activity {
     private TextView preview;
     private Button saveButton;
     private Button shareButton;
+    private Button tabConvert;
+    private Button tabPreview;
     private ProgressBar progress;
     private String markdown = "";
     private String filename = "document";
@@ -59,7 +62,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(20));
+        root.setPaddingRelative(dp(20), dp(24), dp(20), dp(20));
         root.setBackgroundColor(COLOR_BG);
 
         // Header row with flat jasmine icon
@@ -72,7 +75,7 @@ public final class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.yasforma_icon);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        iconParams.rightMargin = dp(12);
+        iconParams.setMarginEnd(dp(12));
         headerRow.addView(icon, iconParams);
 
         LinearLayout titleCol = new LinearLayout(this);
@@ -92,10 +95,12 @@ public final class MainActivity extends Activity {
         headerRow.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(headerRow, headerParams);
 
-        // Controls card
+        // Convert tab: controls card + status
+        LinearLayout convertPane = new LinearLayout(this);
+        convertPane.setOrientation(LinearLayout.VERTICAL);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setPaddingRelative(dp(16), dp(16), dp(16), dp(16));
         card.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 16));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         cardParams.bottomMargin = dp(16);
@@ -115,7 +120,7 @@ public final class MainActivity extends Activity {
         saveButton.setEnabled(false);
         saveButton.setOnClickListener(v -> saveMarkdown());
         LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(0, dp(40), 1);
-        halfLeft.rightMargin = dp(8);
+        halfLeft.setMarginEnd(dp(8));
         rowActions.addView(saveButton, halfLeft);
 
         shareButton = styledButton("Share", false);
@@ -135,11 +140,11 @@ public final class MainActivity extends Activity {
             }
         });
         card.addView(updates, new LinearLayout.LayoutParams(-1, dp(40)));
-        root.addView(card, cardParams);
+        convertPane.addView(card, cardParams);
 
         progress = new ProgressBar(this);
         progress.setVisibility(View.GONE);
-        root.addView(progress);
+        convertPane.addView(progress);
 
         LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -153,7 +158,7 @@ public final class MainActivity extends Activity {
         dotBg.setColor(COLOR_ACCENT);
         dot.setBackground(dotBg);
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(8), dp(8));
-        dotParams.rightMargin = dp(8);
+        dotParams.setMarginEnd(dp(8));
         statusRow.addView(dot, dotParams);
 
         status = new TextView(this);
@@ -161,12 +166,12 @@ public final class MainActivity extends Activity {
         status.setTextSize(12);
         status.setTextColor(COLOR_MUTED);
         statusRow.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(statusRow, statusRowParams);
+        convertPane.addView(statusRow, statusRowParams);
 
         // Preview surface
         ScrollView scroll = new ScrollView(this);
         scroll.setBackground(cardSurface(COLOR_PREVIEW, COLOR_BORDER, 12));
-        scroll.setPadding(dp(16), dp(12), dp(16), dp(12));
+        scroll.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
         preview = new TextView(this);
         preview.setTextSize(13);
         preview.setTypeface(Typeface.MONOSPACE);
@@ -174,10 +179,51 @@ public final class MainActivity extends Activity {
         preview.setTextIsSelectable(true);
         preview.setText("Choose a file to preview its Markdown. Original files stay unchanged.\n\nPDF and image OCR are not included in this offline Android companion.");
         scroll.addView(preview);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // Both panes share the area between the header and the nav bar.
+        FrameLayout content = new FrameLayout(this);
+        content.addView(convertPane);
+        content.addView(scroll);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
+        nav.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 16));
+        tabConvert = styledButton("Convert", false);
+        tabPreview = styledButton("Preview", false);
+        tabConvert.setOnClickListener(v -> showTab(convertPane, scroll, true));
+        tabPreview.setOnClickListener(v -> showTab(convertPane, scroll, false));
+        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(44), 1);
+        tabParams.setMarginEnd(dp(8));
+        nav.addView(tabConvert, tabParams);
+        nav.addView(tabPreview, new LinearLayout.LayoutParams(0, dp(44), 1));
+        showTab(convertPane, scroll, true);
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-1, -2);
+        // Wide screens: floating bar under the header; small screens: bottom bar.
+        if (NavLayout.atBottom(getResources().getConfiguration().screenWidthDp)) {
+            navParams.topMargin = dp(12);
+            root.addView(nav, navParams);
+        } else {
+            navParams.bottomMargin = dp(12);
+            root.addView(nav, 1, navParams);
+        }
 
         setContentView(root);
         acceptShareIntent(getIntent());
+    }
+
+    private void showTab(View convertPane, View previewPane, boolean convert) {
+        convertPane.setVisibility(convert ? View.VISIBLE : View.GONE);
+        previewPane.setVisibility(convert ? View.GONE : View.VISIBLE);
+        if (tabConvert == null) return;
+        styleTab(tabConvert, convert);
+        styleTab(tabPreview, !convert);
+    }
+
+    private void styleTab(Button tab, boolean selected) {
+        tab.setSelected(selected);
+        tab.setTextColor(selected ? COLOR_ACCENT : COLOR_SECONDARY);
+        tab.setBackground(cardSurface(selected ? COLOR_PREVIEW : COLOR_SURFACE, selected ? COLOR_ACCENT : COLOR_BORDER, 10));
     }
 
     private GradientDrawable cardSurface(int fill, int stroke, int radiusDp) {

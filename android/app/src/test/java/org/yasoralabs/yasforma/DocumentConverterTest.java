@@ -2,6 +2,10 @@ package org.yasoralabs.yasforma;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class DocumentConverterTest {
+    @Test public void navSwitchesByWidth(){
+        assertTrue(NavLayout.atBottom(NavLayout.BREAKPOINT_DP-1));
+        assertFalse(NavLayout.atBottom(NavLayout.BREAKPOINT_DP));
+    }
     @Test public void csvMakesMarkdownTable(){
         String md=DocumentConverter.csvToMarkdown("Name,Score\n\"A,B\",5\n");
         assertTrue(md.contains("| Name | Score |"));
