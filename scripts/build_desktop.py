@@ -1,11 +1,16 @@
 """Build on the TARGET OS; PyInstaller does not cross-compile."""
 from __future__ import annotations
 import os
+import plistlib
+import subprocess
 import sys
 from pathlib import Path
 import PyInstaller.__main__
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "src"))
+from yasforma import VERSION  # noqa: E402
+short_version = VERSION.split("-", 1)[0]
 icon = root / "src" / "yasforma" / "assets" / ("yasforma.ico" if sys.platform == "win32" else "yasforma.icns")
 args = [
     str(root / "run_yasforma.py"), "--noconfirm", "--clean", "--onedir", "--windowed",
@@ -29,3 +34,16 @@ if sys.platform in {"win32", "darwin"}:
 if sys.platform == "darwin":
     args += ["--osx-bundle-identifier", "org.yasoralabs.yasforma"]
 PyInstaller.__main__.run(args)
+if sys.platform == "darwin":
+    plist_path = root / "dist" / "YasForma.app" / "Contents" / "Info.plist"
+    if plist_path.is_file():
+        with plist_path.open("rb") as f:
+            plist = plistlib.load(f)
+        plist["CFBundleShortVersionString"] = short_version
+        plist["CFBundleVersion"] = short_version
+        with plist_path.open("wb") as f:
+            plistlib.dump(plist, f)
+        subprocess.run(
+            ["codesign", "--force", "--deep", "--sign", "-", str(root / "dist" / "YasForma.app")],
+            check=True,
+        )

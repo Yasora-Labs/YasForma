@@ -163,6 +163,10 @@ jobs:
           name: yasforma-Android
           path: dist/release/*.apk
           if-no-files-found: error
+      - name: Clean up temporary release keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/yasforma-release.jks"
 
   draft-release:
     name: Stage GitHub draft prerelease
