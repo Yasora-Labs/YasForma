@@ -14,4 +14,23 @@ public final class DocumentConverterTest {
         try {DocumentConverter.convert("file.pdf",new byte[0]);fail("expected exception");}
         catch(UnsupportedOperationException e){assertTrue(e.getMessage().contains("Windows"));}
     }
+    private static byte[] docx(String documentXml) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(out)) {
+            z.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            z.write(documentXml.getBytes("UTF-8"));
+            z.closeEntry();
+        }
+        return out.toByteArray();
+    }
+    private static final String W = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+    @Test public void docxParagraphIsExtracted() throws Exception {
+        String xml = "<w:document " + W + "><w:body><w:p><w:r><w:t>Hello docx</w:t></w:r></w:p></w:body></w:document>";
+        assertTrue(DocumentConverter.convert("a.docx", docx(xml)).contains("Hello docx"));
+    }
+    @Test public void xmlWithDoctypeIsRejected() throws Exception {
+        String xml = "<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><w:document " + W + "><w:body><w:p><w:r><w:t>&e;</w:t></w:r></w:p></w:body></w:document>";
+        try { DocumentConverter.convert("a.docx", docx(xml)); fail("expected exception"); }
+        catch (Exception e) { assertTrue(e.getMessage().contains("DOCTYPE")); }
+    }
 }
