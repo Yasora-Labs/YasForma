@@ -21,3 +21,4 @@ android/app/build/
 *.log
 .DS_Store
 src/yasforma/assets/studio.icns
+.serena/
