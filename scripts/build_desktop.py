@@ -26,4 +26,6 @@ if sys.platform in {"win32", "darwin"}:
     if not icon.is_file():
         raise SystemExit(f"Missing app icon {icon}")
     args += ["--icon", str(icon)]
+if sys.platform == "darwin":
+    args += ["--osx-bundle-identifier", "org.yasoralabs.yasforma"]
 PyInstaller.__main__.run(args)
