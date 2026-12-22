@@ -9,7 +9,7 @@ from yasforma.converter import convert_one  # noqa: E402
 from fixtures import make  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
-NAMES = ["txt", "md", "csv", "json", "xml", "html", "docx", "xlsx", "pptx", "pdf"]
+NAMES = ["txt", "md", "csv", "json", "xml", "html", "docx", "xlsx", "pptx", "pdf", "epub"]
 
 
 class FormatGoldenTests(unittest.TestCase):
