@@ -1,25 +1,37 @@
 # Acceptance Matrix — YasForma (2026-12-22)
 
-Statuses: PASS, FAIL, BLOCKED, NOT TESTED, NOT APPLICABLE. Evidence: `docs/evidence/`. Base commit 71b6097 + this change.
+Statuses: PASS, FAIL, BLOCKED, NOT TESTED, NOT APPLICABLE. Evidence: `docs/evidence/`. Commit `3fc31b0` + CI run [`51126332940`](https://github.com/Yasora-Labs/YasForma/actions/runs/51126332940) (draft release job skipped; no tags/releases published).
 Desktop (MarkItDown 0.1.9) and Android (independent Java converter, no PDF/OCR) are separate capability sets; see `PLATFORM_MATRIX.md` §1.
 
 | Platform | Implementation | Build | Installation | Launch | Core functionality | UI/responsiveness | Accessibility | Security/privacy | Regression tests | Upgrade compat. | Backup/recovery | Physical device | Independent QA | Owner acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| macOS arm64 DMG | PASS | PASS (local, SHA in evidence) | PASS (DMG mounted, app copied, ad-hoc signed) | PASS (isolated HOME, screenshot) | PASS (frozen smoke 5/5; GUI conversion journey NOT TESTED) | FAIL (left pane buttons clipped: "Clear c…"; see below) | NOT TESTED | BLOCKED (no Developer ID/notarization) | PASS (16 tests + 12 subtests) | NOT TESTED | NOT TESTED | PASS (this Mac) | NOT TESTED | NOT TESTED |
-| macOS Intel DMG | PASS | PASS (CI 51043068291) | NOT TESTED | PASS (CI frozen smoke) | PASS (CI smoke) | NOT TESTED | NOT TESTED | BLOCKED (signing) | PASS (CI) | NOT TESTED | NOT TESTED | BLOCKED (no Intel Mac) | NOT TESTED | NOT TESTED |
-| Windows x64 | PASS | PASS (CI) | NOT TESTED | PASS (CI frozen smoke) | PASS (CI smoke) | NOT TESTED | NOT TESTED | BLOCKED (Authenticode) | PASS (CI) | NOT TESTED | NOT TESTED | BLOCKED (no Windows host) | NOT TESTED | NOT TESTED |
-| Linux amd64 | PASS | PASS (CI) | NOT TESTED | PASS (CI frozen smoke) | PASS (CI smoke) | NOT TESTED | NOT TESTED | NOT TESTED | PASS (CI) | NOT TESTED | NOT TESTED | BLOCKED (no Linux host) | NOT TESTED | NOT TESTED |
-| Android APK (debug) | PASS | PASS (local Gradle, SHA in evidence) | NOT TESTED (emulator not booted: only a TV AVD exists; one-emulator rule) | NOT TESTED | PASS (JVM unit tests) | NOT TESTED | NOT TESTED | BLOCKED (release keystore) | PASS (Gradle unit tests) | NOT TESTED | NOT TESTED | BLOCKED | NOT TESTED | NOT TESTED |
+| macOS arm64 DMG | PASS | PASS (local + CI `51126332940`, SHA in evidence) | PASS (DMG mounted, app copied, ad-hoc signed, `org.yasoralabs.yasforma`) | PASS (isolated HOME, screenshot) | PASS (CI frozen smoke 5/5; Tk GUI journey 2/2 in CI under xvfb) | PASS at 1040×720 & 1200×800 (no clipping; 1600×1000 screenshot clipped at right edge) | NOT TESTED | BLOCKED (no Developer ID/notarization) | PASS (20 tests in CI) | PASS (legacy settings migration tested, idempotent) | NOT TESTED | PASS (this Mac) | NOT TESTED (requested: `bot:QA & Testing`) | NOT TESTED |
+| macOS Intel DMG | PASS | PASS (CI `51126332940`, SHA in evidence) | NOT TESTED (plist `org.yasoralabs.yasforma`, x86_64 Mach-O verified locally) | PASS (CI frozen smoke) | PASS (CI frozen smoke 5/5) | NOT TESTED | NOT TESTED | BLOCKED (Apple Developer ID/notarization) | PASS (20 tests in Fast CI) | NOT TESTED | NOT TESTED | BLOCKED (no Intel Mac) | NOT TESTED (requested: `bot:QA & Testing`) | NOT TESTED |
+| Windows x64 | PASS | PASS (CI `51126332940`, SHA in evidence) | NOT TESTED (PE32 GUI installer verified; `YasForma.iss` inspected) | PASS (CI frozen smoke) | PASS (CI frozen smoke 5/5) | NOT TESTED | NOT TESTED | BLOCKED (Authenticode signing) | PASS (20 tests in Fast CI) | NOT TESTED | NOT TESTED | BLOCKED (no Windows host) | NOT TESTED (requested: `bot:QA & Testing`) | NOT TESTED |
+| Linux amd64 | PASS | PASS (CI `51126332940`, SHA in evidence) | NOT TESTED (`.deb` inspected: `yasforma 0.4.0`, 0 old-name paths, `.desktop` clean) | PASS (CI frozen smoke) | PASS (CI frozen smoke 5/5) | NOT TESTED | NOT TESTED | NOT TESTED (requested: `bot:Security & Compliance`) | PASS (20 tests in Fast CI) | NOT TESTED | NOT TESTED | BLOCKED (no Linux host) | NOT TESTED (requested: `bot:QA & Testing`) | NOT TESTED |
+| Android APK (debug) | PASS | PASS (local + CI `51126332940`, SHA in evidence) | PASS (phone emulator; `org.yasoralabs.yasforma`, 0 permissions) | PASS (`docs/evidence/android/phone-launch.png`) | PASS (Gradle unit tests + DOCX Unicode conversion in emulator) | PASS (phone portrait verified visually) | NOT TESTED | BLOCKED (persistent release keystore) | PASS (Gradle unit tests in CI) | NOT TESTED | NOT TESTED | BLOCKED (emulator only) | NOT TESTED (requested: `bot:QA & Testing`) | NOT TESTED |
 | iOS/iPadOS, Web | NOT APPLICABLE (feasibility in PLATFORM_MATRIX §2) | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
 
 ## Format verification (desktop engine, `tests/test_formats.py`, golden files in `tests/golden/`)
-Synthetic fixtures generated by `tests/fixtures.py`. PASS vs golden: txt, md, csv, json, xml, html, docx, xlsx, pptx, pdf (text); zip inner text; Unicode filename + 200k-line document.
-Note: xml/json are passed through as text (not fenced); docx tables lose header row semantics (MarkItDown behaviour). `.xls`, `.epub`, `.msg`, images, audio: NOT TESTED.
+Synthetic fixtures generated by `tests/fixtures.py`. PASS vs golden (in CI run `51126332940`): txt, md, csv, json, xml, html, docx, xlsx, pptx, pdf (text), epub; zip inner text without absolute source path; malformed `.docx`/`.pdf` rejected; Unicode filename + 200k-line document.
+`.xls`, `.msg`: NOT TESTED. Images: partial (EXIF/optional LLM). Audio: partial (`speech_recognition/flac-mac` excluded from frozen builds due to macOS SDK 10.6.0 incompatibility).
 
-## Defect found and fixed
-Corrupt `.docx/.pptx/.xlsx/.epub/.zip/.pdf` were reported "converted" with the raw bytes as Markdown. `convert_one` now rejects them (`check_well_formed`; header check only, not full validation).
+## Defects found and fixed
+- Corrupt `.docx/.pptx/.xlsx/.epub/.zip/.pdf` were reported "converted" with raw bytes as Markdown; `convert_one` now rejects them (`check_well_formed`).
+- Left-pane button clipping at `1040×720` and `1200×800` fixed (verified in `docs/evidence/ui/macos-ui-1040x720.png` and `macos-ui-1200x800.png`).
+- ZIP output no longer embeds the absolute source path (`test_zip_contains_inner_text_without_absolute_path` passes in CI).
+- Product, package, bundle (`org.yasoralabs.yasforma`), CI artifact (`yasforma-*`), and installer names renamed to YasForma with one-time idempotent settings migration from legacy paths (`tests/test_migration.py`).
+- Android XML parser hardened with fail-closed UTF-8 parsing and explicit DOCTYPE/ENTITY rejection; tolerates parsers without JAXP hardening flags.
 
-## Open findings
-- macOS window at default size clips left-pane buttons (`Clear c…`, last button unreadable). Not fixed; needs unslop/layout pass.
-- ZIP output embeds absolute source path (MarkItDown behaviour; minor privacy leak in output).
-- Not exercised in a GUI journey: batch/recursive, cancel, collision, settings persistence in the packaged app (unit-tested only).
+## Artifacts & SHA-256
+- CI run `51126332940` (`3fc31b0`): `docs/evidence/SHA256SUMS-ci-51126332940.txt`
+- Local rebuilds: `docs/evidence/SHA256SUMS-local-rebuild-2026-12-22.txt`
+
+## Remaining open items / follow-ups
+- `CFBundleShortVersionString` in PyInstaller `Info.plist` is `0.0.0` (cosmetic; app title shows `YasForma 0.4.0-alpha`).
+- `macos-ui-1600x1000.png` capture clipped at the right edge (re-verify on larger display / clamp max geometry to screen bounds).
+- `docs/evidence/android/phone-pdf-unsupported.png` captured the SAF file picker rather than the in-app unsupported-PDF notice; re-capture after selecting a PDF.
+- Real-OS clean install/uninstall/upgrade checks on Intel macOS, Windows 10/11 (incl. Explorer context menu), and Linux Ubuntu/Debian.
+- Paid code signing (Apple Developer ID + notarization, Windows Authenticode), persistent Android release keystore, and trademark review (pending).
+- On-disk checkout folder `/Users/USER/Developer/YasoraLabs-Public/Yasora-Markdown-Studio` and Orca-registered paths intentionally untouched (owner/ops follow-up).
+- Local `dist/` / `build/` cleanup: none needed for release; install guide is `docs/INSTALL.md`.

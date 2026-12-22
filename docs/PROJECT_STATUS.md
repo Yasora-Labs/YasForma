@@ -20,9 +20,10 @@
   - Per-user settings persistence (`src/yasforma/settings.py`: output folder, collision policy, theme, Ollama opt-in), explicit output collision policy (`skip`, `suffix`, `overwrite`), folder-row failure preservation for `Retry failed`, and `Yasora-Labs/YasForma` update-check URLs.
   - 12/12 Python unit tests passing (`tests/test_core.py`) and 3/3 Android unit tests passing (`:app:testDebugUnitTest`).
   - Separate Desktop vs Android format compatibility, iOS/web feasibility, and full Platform Acceptance Matrix documented in `docs/PLATFORM_MATRIX.md`.
-- **Cross-Platform CI Verification & Packaging (Verified in CI run `51043068291` at `9b6c250`):**
-  - Fixed `setup-android@v3` deprecated `tools` package failure (`41efaec`), Windows `Path` separator test assertion in `tests/test_core.py` (`5cb922a`), and macOS `x86_64` frozen PDF `MissingDependencyException` by pinning `cryptography<49` + `--collect-all pdfminer` (`9b6c250`).
-  - GitHub Actions run [`51043068291`](https://github.com/Yasora-Labs/YasForma/actions/runs/51043068291) passed `Fast CI verification`, `Desktop Windows-x64` (`Setup.exe`, 5/5 smoke + 12/12 unit), `Desktop macOS-x64` (`x86_64.dmg`, 5/5 smoke + 12/12 unit), `Desktop Linux-amd64` (`.deb`, 5/5 smoke + 12/12 unit), and `Android APK` (`app-debug.apk`, 3/3 unit). (`Desktop macOS-arm64` remained queued on GitHub's shared `macos-15` runner; local `arm64` DMG already verified 5/5 smoke + 12/12 unit.)
+- **Cross-Platform CI Verification & Packaging (Verified in CI run `51126332940` at `3fc31b0`):**
+  - Completed full rename to `YasForma` / `org.yasoralabs.yasforma` (including one-time idempotent settings migration), fixed macOS left-pane button clipping, stripped absolute source paths from ZIP output, hardened Android XML parsing, and added Tk GUI journey + EPUB golden tests.
+  - GitHub Actions run [`51126332940`](https://github.com/Yasora-Labs/YasForma/actions/runs/51126332940) passed all 6 jobs: `Fast CI verification` (20/20 Python tests + Android Gradle unit tests), `Desktop macOS-arm64` (5/5 smoke), `Desktop macOS-x64` (5/5 smoke), `Desktop Windows-x64` (5/5 smoke), `Desktop Linux-amd64` (5/5 smoke), and `Android APK` (debug). Draft release staging was skipped (no tags/releases published).
+  - Artifact SHA-256 hashes recorded in `docs/evidence/SHA256SUMS-ci-51126332940.txt` and `docs/evidence/SHA256SUMS-local-rebuild-2026-12-22.txt`.
 
 ## Pending Before Public Release
 
