@@ -109,7 +109,14 @@ public final class DocumentConverter {
     }
 
     private static Document parseXml(byte[] bytes) throws Exception {
-        if (new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains("<!DOCTYPE")) {
+        // Fail closed: only UTF-8 is accepted, so the DOCTYPE/ENTITY scan and the parser see identical characters.
+        for (byte x : bytes) if (x == 0) throw new IllegalArgumentException("Only UTF-8 XML is supported");
+        String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        if (text.startsWith("\uFFFE") || text.startsWith("\uFEFF\u0000")) throw new IllegalArgumentException("Only UTF-8 XML is supported");
+        java.util.regex.Matcher enc = java.util.regex.Pattern.compile("^\\s*<\\?xml[^>]*encoding\\s*=\\s*[\"']([^\"']+)[\"']").matcher(text);
+        if (enc.find() && !enc.group(1).equalsIgnoreCase("UTF-8")) throw new IllegalArgumentException("Only UTF-8 XML is supported");
+        String upper = text.toUpperCase(java.util.Locale.ROOT);
+        if (upper.contains("<!DOCTYPE") || upper.contains("<!ENTITY")) {
             throw new IllegalArgumentException("XML documents with a DOCTYPE are not supported");
         }
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
@@ -136,7 +143,9 @@ public final class DocumentConverter {
             } catch (IllegalArgumentException ignored) {
             }
         }
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
+        javax.xml.parsers.DocumentBuilder builder = f.newDocumentBuilder();
+        builder.setEntityResolver((publicId, systemId) -> { throw new java.io.IOException("External entities are not allowed"); });
+        return builder.parse(new org.xml.sax.InputSource(new java.io.StringReader(text)));
     }
     private static List<Element> elements(Document doc, String local) {
         NodeList list = doc.getElementsByTagNameNS("*", local);

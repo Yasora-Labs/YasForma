@@ -33,4 +33,20 @@ public final class DocumentConverterTest {
         try { DocumentConverter.convert("a.docx", docx(xml)); fail("expected exception"); }
         catch (Exception e) { assertTrue(e.getMessage().contains("DOCTYPE")); }
     }
+    @Test public void utf16XmlIsRejected() throws Exception {
+        String xml = "<!DOCTYPE x [<!ENTITY e \"v\">]><w:document " + W + "><w:body/></w:document>";
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(out)) {
+            z.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            z.write(xml.getBytes("UTF-16LE"));
+            z.closeEntry();
+        }
+        try { DocumentConverter.convert("a.docx", out.toByteArray()); fail("expected exception"); }
+        catch (Exception e) { assertTrue(e.getMessage().contains("UTF-8")); }
+    }
+    @Test public void lowercaseDoctypeIsRejected() throws Exception {
+        String xml = "<!doctype x [<!entity e \"v\">]><w:document " + W + "><w:body/></w:document>";
+        try { DocumentConverter.convert("a.docx", docx(xml)); fail("expected exception"); }
+        catch (Exception e) { assertTrue(e.getMessage().contains("DOCTYPE")); }
+    }
 }
