@@ -26,19 +26,19 @@ POLICY_LABELS = {
 }
 LABEL_TO_POLICY = {v: k for k, v in POLICY_LABELS.items()}
 
-# Jasmine Glass UI palette (cool studio ink neutrals + warm jasmine ivory & gold accent)
-BG = "#111317"
-SURFACE = "#181B21"
-RAISED = "#20242C"
-BORDER = "#2B303B"
-TEXT = "#F2F0EB"
-SECONDARY = "#A8ADB8"
-MUTED = "#787E8C"
-ACCENT = "#EAE4D7"
-ACCENT_HOVER = "#FAF7F2"
-ACCENT_TEXT = "#111317"
-GOLD = "#C89B3C"
-EDITOR_BG = "#14171D"
+# Yasora Design System v0.2.0 (120553b) Optical Glass dark ramp; YasForma accent = blue-300
+BG = "#1B1A27"
+SURFACE = "#222132"
+RAISED = "#2B2A3E"
+BORDER = "#3A3852"
+TEXT = "#F4F1FB"
+SECONDARY = "#BDB8D2"
+MUTED = "#9D98B4"
+ACCENT = "#7DB4EE"
+ACCENT_HOVER = "#9CC6F3"
+ACCENT_TEXT = "#1B1A27"
+HOVER = "#3A3852"
+EDITOR_BG = "#14131E"
 
 
 def _ui_font() -> str:
@@ -109,7 +109,7 @@ class Studio:
             px = cx + 6.5 * math.cos(angle)
             py = cy + 6.5 * math.sin(angle)
             canvas.create_oval(px - 3.2, py - 3.2, px + 3.2, py + 3.2, fill=TEXT, outline="")
-        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=GOLD, outline="")
+        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=ACCENT, outline="")
         return canvas
 
     def _build(self) -> None:
@@ -125,16 +125,16 @@ class Studio:
         style.configure("CardMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
         style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 16, "bold"))
         style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 6), borderwidth=0, font=(ui, 10))
-        style.map("Y.TButton", background=[("active", "#2A303B"), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
+        style.map("Y.TButton", background=[("active", HOVER), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
         style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 6), borderwidth=0, font=(ui, 10, "bold"))
-        style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", "#3A3D45")], foreground=[("disabled", MUTED)])
+        style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", BORDER)], foreground=[("disabled", MUTED)])
         style.configure("Y.TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=8)
         style.configure("Y.TCombobox", fieldbackground=RAISED, background=RAISED, foreground=TEXT, arrowcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=6)
         style.map("Y.TCombobox", fieldbackground=[("readonly", RAISED)], foreground=[("readonly", TEXT)], selectbackground=[("readonly", RAISED)], selectforeground=[("readonly", TEXT)])
-        style.configure("Y.Horizontal.TProgressbar", background=GOLD, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=GOLD, darkcolor=GOLD, thickness=6)
+        style.configure("Y.Horizontal.TProgressbar", background=ACCENT, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=ACCENT, darkcolor=ACCENT, thickness=6)
         style.configure("Y.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT, rowheight=28, borderwidth=0, font=(ui, 9))
         style.configure("Y.Treeview.Heading", background=RAISED, foreground=SECONDARY, borderwidth=0, padding=(8, 6), font=(ui, 9, "bold"))
-        style.map("Y.Treeview", background=[("selected", "#2A303B")], foreground=[("selected", TEXT)])
+        style.map("Y.Treeview", background=[("selected", HOVER)], foreground=[("selected", TEXT)])
         style.configure("Y.TPanedwindow", background=BG)
 
         root_frame = ttk.Frame(self.root, style="Y.TFrame", padding=(24, 20))

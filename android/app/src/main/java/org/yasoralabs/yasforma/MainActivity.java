@@ -33,14 +33,14 @@ public final class MainActivity extends Activity {
     private static final int SAVE_MARKDOWN = 102;
 
     // Warm jasmine paper Glass UI tokens
-    private static final int COLOR_BG = Color.rgb(246, 244, 239);
-    private static final int COLOR_SURFACE = Color.rgb(255, 255, 255);
-    private static final int COLOR_PREVIEW = Color.rgb(250, 248, 244);
-    private static final int COLOR_BORDER = Color.rgb(228, 224, 214);
-    private static final int COLOR_TEXT = Color.rgb(26, 25, 23);
-    private static final int COLOR_SECONDARY = Color.rgb(92, 88, 80);
-    private static final int COLOR_MUTED = Color.rgb(128, 123, 114);
-    private static final int COLOR_GOLD = Color.rgb(184, 134, 45);
+    private static final int COLOR_BG = Color.rgb(243, 240, 250);
+    private static final int COLOR_SURFACE = Color.rgb(250, 248, 255);
+    private static final int COLOR_PREVIEW = Color.rgb(255, 255, 255);
+    private static final int COLOR_BORDER = Color.rgb(213, 211, 224);
+    private static final int COLOR_TEXT = Color.rgb(27, 26, 39);
+    private static final int COLOR_SECONDARY = Color.rgb(74, 70, 96);
+    private static final int COLOR_MUTED = Color.rgb(95, 90, 120);
+    private static final int COLOR_ACCENT = Color.rgb(31, 95, 168);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView status;
@@ -150,7 +150,7 @@ public final class MainActivity extends Activity {
         View dot = new View(this);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(COLOR_GOLD);
+        dotBg.setColor(COLOR_ACCENT);
         dot.setBackground(dotBg);
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(8), dp(8));
         dotParams.rightMargin = dp(8);
