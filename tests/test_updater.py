@@ -1,5 +1,5 @@
 """In-app updater with the HTTP layer mocked (no real network)."""
-import hashlib, io, json, os, sys, tempfile, unittest
+import getpass, hashlib, io, json, os, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -47,7 +47,7 @@ class Check(unittest.TestCase):
         self.assertEqual((r.status, r.version), ("available", "0.5.0"))
         self.assertEqual(seen[0].get_header("User-agent"), u.USER_AGENT)
         self.assertIsNone(seen[0].get_header("Authorization"))
-        self.assertNotIn(os.getlogin() if hasattr(os, "getlogin") else "-", u.USER_AGENT)
+        self.assertNotIn(getpass.getuser(), u.USER_AGENT)
 
     def test_current(self):
         self.assertEqual(u.check_latest(opener=opener_for(release("v0.4.0-alpha")), installed="0.4.0-alpha").status, "current")
