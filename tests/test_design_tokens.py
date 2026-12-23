@@ -29,6 +29,14 @@ class Contrast(unittest.TestCase):
                 self.assertGreaterEqual(ratio(hexrgb(fg), hexrgb(bg)), 4.5, (fg, bg))
         self.assertGreaterEqual(ratio(hexrgb(a.ACCENT_TEXT), hexrgb(a.ACCENT)), 4.5)
 
+    def test_lilac_accent_pinned_to_ds_v050(self):
+        """DS v0.5.0 (commit 169a708): dark #bdb4ea on ink #1b1b1a, light #5b4bc4 on #ffffff; >=4.5:1 on both themes."""
+        from yasforma import widgets as w
+        self.assertEqual((w.ACCENT.lower(), w.ACCENT_LIGHT.lower(), w.ACCENT_TEXT.lower()), ("#bdb4ea", "#5b4bc4", "#1b1b1a"))
+        self.assertGreaterEqual(ratio(hexrgb(w.ACCENT_LIGHT), (255, 255, 255)), 4.5)  # light: white ink on lilac, and lilac text on white
+        for bg in (w.BG, w.SURFACE, w.RAISED, w.EDITOR_BG):
+            self.assertGreaterEqual(ratio(hexrgb(w.ACCENT), hexrgb(bg)), 4.5, bg)
+
     def test_android_dark(self):
         src = (ROOT / "android/app/src/main/java/org/yasoralabs/yasforma/MainActivity.java").read_text()
         c = {k: tuple(map(int, v.split(","))) for k, v in re.findall(r"(COLOR_\w+) = Color\.rgb\(([\d, ]+)\)", src)}
@@ -36,6 +44,8 @@ class Contrast(unittest.TestCase):
             for bg in ("COLOR_BG", "COLOR_SURFACE", "COLOR_PREVIEW"):
                 self.assertGreaterEqual(ratio(c[fg], c[bg]), 4.5, (fg, bg))
         self.assertGreaterEqual(ratio(c["COLOR_PREVIEW"], c["COLOR_ACCENT"]), 4.5)
+        self.assertEqual(c["COLOR_ACCENT"], (189, 180, 234))  # DS v0.5.0 lilac #bdb4ea
+        self.assertGreaterEqual(ratio(c["COLOR_ACCENT_INK"], c["COLOR_ACCENT"]), 4.5)
 
 
 if __name__ == "__main__":
