@@ -26,16 +26,16 @@ POLICY_LABELS = {
 LABEL_TO_POLICY = {v: k for k, v in POLICY_LABELS.items()}
 
 # Jasmine Glass UI palette (cool studio ink neutrals + warm jasmine ivory & gold accent)
-BG = "#111317"
-SURFACE = "#181B21"
-RAISED = "#20242C"
-BORDER = "#2B303B"
+BG = "#0c1b1d"
+SURFACE = "#122628"
+RAISED = "#1a3437"
+BORDER = "#28494d"
 TEXT = "#F2F0EB"
-SECONDARY = "#A8ADB8"
-MUTED = "#787E8C"
-ACCENT = "#EAE4D7"
-ACCENT_HOVER = "#FAF7F2"
-ACCENT_TEXT = "#111317"
+SECONDARY = "#a9bfc1"
+MUTED = "#7a9497"
+ACCENT = "#a3eef5"
+ACCENT_HOVER = "#cdf7fb"
+ACCENT_TEXT = "#0c1b1d"
 GOLD = "#C89B3C"
 EDITOR_BG = "#14171D"
 
