@@ -245,18 +245,26 @@ public final class MainActivity extends Activity {
         acceptShareIntent(getIntent());
         updateUi.runCheck(false);
         IntentFilter filter = new IntentFilter(UpdateInstaller.ACTION_STATUS);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installStatus, filter, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(installStatus, filter);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installStatus, filter, UpdateInstaller.PERMISSION, null, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installStatus, filter, UpdateInstaller.PERMISSION, null);
     }
 
     // PackageInstaller asks us to launch the system confirmation; failures are reported, app data is never touched.
     private final BroadcastReceiver installStatus = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -2) != UpdateInstaller.activeSession) return;
             int code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (code == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) startActivity(confirm);
+                if (confirm == null) return;
+                // Only ever launch a system package-installer screen, never a URI-granting or third-party intent.
+                confirm.setFlags(confirm.getFlags() & ~(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION));
+                android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(confirm, 0);
+                if (ri != null && ri.activityInfo != null && (ri.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) {
+                    startActivity(confirm);
+                }
             } else if (code != PackageInstaller.STATUS_SUCCESS) {
                 Toast.makeText(MainActivity.this, "Update not installed: " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
             }

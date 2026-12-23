@@ -29,6 +29,9 @@ import javax.crypto.spec.GCMParameterSpec;
 /** HTTPS fetch, verified download and PackageInstaller hand-off. Same applicationId and signing key keep user data. */
 final class UpdateInstaller {
     static final String ACTION_STATUS = "org.yasoralabs.yasforma.UPDATE_STATUS";
+    static final String PERMISSION = "org.yasoralabs.yasforma.permission.UPDATE_STATUS";
+    /** Session created by this app; status broadcasts for any other id are ignored. */
+    static volatile int activeSession = -1;
 
     interface Progress {
         void onProgress(long done, long total);
@@ -138,6 +141,7 @@ final class UpdateInstaller {
         PackageInstaller pi = a.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         int id = pi.createSession(params);
+        activeSession = id;
         try (PackageInstaller.Session s = pi.openSession(id); InputStream in = new java.io.FileInputStream(apk);
              OutputStream out = s.openWrite("yasforma.apk", 0, apk.length())) {
             byte[] buf = new byte[1 << 16];
