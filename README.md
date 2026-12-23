@@ -61,7 +61,7 @@ For Android, use Android Studio or the Gradle/GitHub workflow from `android/`. T
 - Output can contain private text from source documents; review before uploading to chatbots or GitHub. User documents are not committed to this project.
 - macOS and Windows unsigned releases can trigger OS security warnings. Do not bypass those warnings for third-party distribution; publish properly signed packages.
 
-See [Architecture](docs/ARCHITECTURE.md), [Platform Matrix](docs/PLATFORM_MATRIX.md), [Roadmap](docs/ROADMAP.md), [Project Status](docs/PROJECT_STATUS.md), [Security](docs/SECURITY.md), [Toolchain](docs/TOOLCHAIN.md), [Release Checklist](docs/RELEASE_CHECKLIST.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
+See [Desktop builds, Open with, rating](docs/BUILD_DESKTOP.md), [Architecture](docs/ARCHITECTURE.md), [Platform Matrix](docs/PLATFORM_MATRIX.md), [Roadmap](docs/ROADMAP.md), [Project Status](docs/PROJECT_STATUS.md), [Security](docs/SECURITY.md), [Toolchain](docs/TOOLCHAIN.md), [Release Checklist](docs/RELEASE_CHECKLIST.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md), and [Claude review handoff](handoff.md).
 
 ## Engineering note
 

@@ -37,6 +37,9 @@ def default_settings() -> dict[str, Any]:
         "update_beta": False,
         "update_skipped": "",
         "update_last_check": 0,
+        "rating": 0,            # 1-5 stars chosen by the user; 0 = not rated. Local only, never transmitted.
+        "rating_prompted": "",  # app version the gentle prompt was last shown for
+        "rating_never": False,  # "Don't ask again"
     }
 
 
@@ -54,11 +57,16 @@ def _normalize(raw: dict[str, Any]) -> dict[str, Any]:
     ollama = raw.get("ollama_enabled")
     if isinstance(ollama, bool):
         cfg["ollama_enabled"] = ollama
-    for key in ("update_auto_check", "update_beta"):
+    for key in ("update_auto_check", "update_beta", "rating_never"):
         if isinstance(raw.get(key), bool):
             cfg[key] = raw[key]
     if isinstance(raw.get("update_skipped"), str) and len(raw["update_skipped"]) <= 50:
         cfg["update_skipped"] = raw["update_skipped"]
+    stars = raw.get("rating")
+    if isinstance(stars, int) and not isinstance(stars, bool) and 0 <= stars <= 5:
+        cfg["rating"] = stars
+    if isinstance(raw.get("rating_prompted"), str) and len(raw["rating_prompted"]) <= 50:
+        cfg["rating_prompted"] = raw["rating_prompted"]
     last = raw.get("update_last_check")
     if isinstance(last, (int, float)) and not isinstance(last, bool) and last >= 0:
         cfg["update_last_check"] = float(last)

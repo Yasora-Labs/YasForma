@@ -9,7 +9,7 @@ import PyInstaller.__main__
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "src"))
-from yasforma import VERSION  # noqa: E402
+from yasforma import VERSION, openwith  # noqa: E402
 short_version = VERSION.split("-", 1)[0]
 icon = root / "src" / "yasforma" / "assets" / ("yasforma.ico" if sys.platform == "win32" else "yasforma.icns")
 args = [
@@ -41,6 +41,7 @@ if sys.platform == "darwin":
             plist = plistlib.load(f)
         plist["CFBundleShortVersionString"] = short_version
         plist["CFBundleVersion"] = short_version
+        plist["CFBundleDocumentTypes"] = openwith.plist_document_types()  # Finder 'Open With'
         with plist_path.open("wb") as f:
             plistlib.dump(plist, f)
         subprocess.run(
