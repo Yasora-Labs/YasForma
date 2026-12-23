@@ -35,7 +35,7 @@ Your files are converted on your device and are never changed. Pick files or a w
 
 | Ready | In development | Open |
 |---|---|---|
-| macOS Apple silicon (local build), Android (debug build) | Windows, Linux, macOS Intel: built and smoke-tested in CI, not installed on a clean machine | iOS |
+| macOS Apple silicon (CI installer opened and smoke-tested), Linux amd64 .deb (installed in Docker), Android (debug build) | Windows, macOS Intel: built in CI, not run on a clean machine | iOS |
 
 ## Install
 
@@ -46,7 +46,7 @@ There is no public release yet, so there is nothing to download. Planned files, 
 | macOS Apple silicon | `YasForma-macOS-arm64.dmg` | Drag to Applications; Privacy & Security, Open Anyway | Built and run on a Mac; five conversion tests pass in the packaged app |
 | macOS Intel | `YasForma-macOS-x86_64.dmg` | Same | CI build and tests only |
 | Windows 10/11 x64 | `YasForma-Windows-x64-Setup.exe` | Per-user install; SmartScreen: More info, Run anyway | CI build and tests only; not installed on a clean PC |
-| Linux amd64 | `YasForma-Linux-amd64.deb` | `sudo apt install ./YasForma-Linux-amd64.deb` | CI build and tests only; not installed on a clean machine |
+| Linux amd64 | `YasForma-Linux-amd64.deb` | `sudo apt install ./YasForma-Linux-amd64.deb` | Installed and smoke-tested in Ubuntu 22.04 (Docker, amd64); no GUI check |
 | Android 7.0+ | `YasForma-Android-DEBUG.apk` | Allow installs from this source | Debug build run on an emulator; not on a physical phone |
 
 More in [docs/INSTALL.md](docs/INSTALL.md).
