@@ -16,17 +16,7 @@ Depends: libc6, libx11-6
 Description: Local graphical Markdown document conversion powered by MarkItDown
  Includes an app-private Python runtime and dependencies.
 CONTROL
-cat > "$package/usr/share/applications/yasforma.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=YasForma
-Comment=Convert documents to Markdown locally
-Exec=/opt/yasforma/YasForma %f
-TryExec=/opt/yasforma/YasForma
-Icon=yasforma
-Categories=Office;Utility;
-Terminal=false
-MimeType=text/plain;text/html;application/pdf;
-DESKTOP
+# Desktop entry with the generated MimeType list, pointed at the installed binary.
+PYTHONPATH=src python3 -c "from yasforma.openwith import desktop_entry as d; print(d('/opt/yasforma/YasForma', '/opt/yasforma/YasForma'), end='')" > "$package/usr/share/applications/yasforma.desktop"
 cp src/yasforma/assets/yasforma.png "$package/usr/share/icons/hicolor/256x256/apps/yasforma.png"
 dpkg-deb --root-owner-group --build "$package" "dist/release/YasForma-Linux-amd64.deb"

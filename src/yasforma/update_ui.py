@@ -93,7 +93,7 @@ class UpdatePrompt(_Glass):
                     self.bar.configure(value=100 * payload[0] / payload[1])
                 elif kind == "done":
                     self.bar.configure(value=100)
-                    self.status.set(f"Verified {payload}. The installer is open: drag YasForma to Applications, then restart.")
+                    self.status.set(updater.done_hint(payload))
                     self.later.configure(text="Close")
                 elif kind == "error":
                     self.status.set(f"Update stopped, nothing was changed: {payload}")

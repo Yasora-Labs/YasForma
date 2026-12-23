@@ -22,6 +22,9 @@ from .widgets import (ACCENT, ACCENT_HOVER, ACCENT_TEXT, BG, BORDER, BORDER_STRO
                       MUTED, RAISED, SECONDARY, SURFACE, TEXT, PillButton, RoundBox, has_arabic, mono_font, ui_font)
 from . import updater
 from .update_ui import UpdatePrompt, UpdatesDialog
+from . import openwith, rating
+from .rating_ui import RatingDialog
+from .settings import default_settings_path
 from .updates import latest_versions, RELEASES, installed_engine_version
 
 POLICY_LABELS = {
@@ -47,7 +50,7 @@ def arabic_font() -> str:
 
 
 class Studio:
-    def __init__(self, root: tk.Tk, initial_path: str | None = None):
+    def __init__(self, root: tk.Tk, initial_paths: list[str] | None = None):
         self.root = root
         self.sources: list[Path] = []
         self.row_paths: dict[str, Path] = {}
@@ -71,8 +74,12 @@ class Studio:
         self._icon()
         self._build()
         self._bind_drop_handlers()
-        if initial_path:
-            self.add_sources([Path(initial_path)])
+        self.data_dir = default_settings_path().parent
+        if sys.platform == "darwin":  # Finder 'Open With' / drop on the Dock icon arrive as an Apple event, not argv
+            self.root.createcommand("::tk::mac::OpenDocument", lambda *paths: self.open_paths(list(paths)))
+        if initial_paths:
+            self.open_paths(initial_paths)
+        self._poll_inbox()
         self.root.after(100, self._drain_events)
         self.root.protocol("WM_DELETE_WINDOW", self._close)
         self._boot = updater.boot_state()
@@ -154,6 +161,7 @@ class Studio:
         title_row.pack(fill="x")
         tk.Label(title_row, text="Convert documents", bg=BG, fg=TEXT, font=(ui, 32)).pack(side="left")
         PillButton(title_row, "Updates", command=self._check_updates, icon="download", bg=BG).pack(side="right", anchor="s", pady=(0, 4))
+        PillButton(title_row, "Rate", command=lambda: RatingDialog(self), bg=BG).pack(side="right", anchor="s", pady=(0, 4), padx=(0, 8))
         tk.Label(header, text=f"Local conversion with MarkItDown {installed_engine_version()}. Your files never leave this device.",
                  bg=BG, fg=MUTED, font=(ui, 13)).pack(anchor="w", pady=(4, 0))
 
@@ -406,6 +414,38 @@ class Studio:
         self.counter.set(f"{len(self.sources)} selected")
         self._update_retry_state()
 
+    def open_paths(self, raw_paths: list[str]) -> None:
+        """Files handed over by the OS (argv, Apple event, second launch). Validated; queued, never executed."""
+        good, problems = [], []
+        for raw in raw_paths:
+            path, why = openwith.accept_path(raw)
+            (good.append(path) if path else problems.append(why))
+        if self.busy and good:
+            problems.append("A conversion is running; open the file again when it finishes")
+            good = []
+        if good:
+            self.add_sources(good)
+            self._select_nav("Convert", focus=False)
+        if problems:
+            self.status.set(problems[0])
+            self._log("; ".join(problems))
+        elif good:
+            self.status.set(f"Opened {len(good)} item(s) from the system; press Convert")
+        self.root.deiconify()
+        self.root.lift()
+
+    def _poll_inbox(self) -> None:
+        """Heartbeat tells later launches to forward their files here instead of starting another window."""
+        try:
+            openwith.heartbeat(self.data_dir)
+            raw = openwith.drain(self.data_dir)
+            if raw:
+                self.open_paths(raw)
+        except OSError:
+            pass
+        if self.root.winfo_exists():
+            self.root.after(500, self._poll_inbox)
+
     def _remove_selected(self) -> None:
         if self.busy:
             return
@@ -580,6 +620,10 @@ class Studio:
                     self._update_retry_state()
                     if last_str:
                         self._load_preview(Path(last_str))
+                    if converted and rating.should_prompt(self.settings):
+                        self.settings["rating_prompted"] = VERSION  # once per version, even if dismissed
+                        self._persist_settings()
+                        self.root.after(800, lambda: RatingDialog(self, prompt=True))
                 elif kind == "updates":
                     info = payload
                     offline = info["app_latest"] == "unavailable" and info["engine_latest"] == "unavailable"
@@ -665,8 +709,8 @@ def main() -> None:
     parser.add_argument("--convert", metavar="PATH", help="Select a local file or folder from the Explorer context menu")
     parser.add_argument("--smoke-test", nargs=2, metavar=("INPUT", "OUTPUT"), help="Headless bundled-engine conversion test")
     parser.add_argument("--engine-version", action="store_true", help="Print the packaged MarkItDown version")
-    parser.add_argument("path", nargs="?", help="Optional document opened from the operating system")
-    args = parser.parse_args()
+    parser.add_argument("paths", nargs="*", help="Documents opened from the operating system ('Open with')")
+    args, _unknown = parser.parse_known_args()  # tolerate OS-added flags such as macOS -psn_*
     if args.engine_version:
         print(installed_engine_version())
         return
@@ -680,6 +724,9 @@ def main() -> None:
             print(f"YASFORMA_SMOKE_TEST_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
             raise SystemExit(1)
         return
+    paths = [os.path.abspath(p) for p in ([args.convert] if args.convert else []) + args.paths]
+    if paths and not os.environ.get("YASFORMA_NO_FORWARD") and openwith.forward(paths, default_settings_path().parent):
+        return  # an instance is already running and will open them
     root = tk.Tk()
-    Studio(root, args.convert or args.path)
+    Studio(root, paths)
     root.mainloop()

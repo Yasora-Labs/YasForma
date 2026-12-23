@@ -23,6 +23,7 @@ DisableDirPage=no
 WizardStyle=modern
 [Tasks]
 Name: desktopicon; Description: "Create desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+Name: openwith; Description: "Show YasForma in the Open with list for the document types it converts"; GroupDescription: "Windows Explorer integration:"; Flags: checkedonce
 Name: contextmenu; Description: "Add 'Convert to Markdown (YasForma)' to Explorer right-click menus"; GroupDescription: "Windows Explorer integration:"; Flags: checkedonce
 [Files]
 Source: "..\..\dist\YasForma\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -30,6 +31,7 @@ Source: "..\..\dist\YasForma\*"; DestDir: "{app}"; Flags: ignoreversion recurses
 Name: "{userprograms}\YasForma"; Filename: "{app}\{#MyExe}"; WorkingDir: "{app}"
 Name: "{userdesktop}\YasForma"; Filename: "{app}\{#MyExe}"; Tasks: desktopicon
 [Registry]
+#include "openwith.iss"
 Root: HKCU; Subkey: "Software\Classes\*\shell\YasForma"; ValueType: string; ValueName: ""; ValueData: "Convert to Markdown (YasForma)"; Flags: uninsdeletekey; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\*\shell\YasForma"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyExe},0"; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\*\shell\YasForma\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyExe}"" --convert ""%1"""; Tasks: contextmenu

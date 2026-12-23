@@ -174,9 +174,11 @@ def platform_asset_name(assets: dict[str, str]) -> str | None:
     if sys.platform == "darwin":
         want = "macOS-arm64.dmg" if platform.machine() == "arm64" else "macOS-x86_64.dmg"
     elif sys.platform == "win32":
-        want = "Windows-x64-Setup.exe"
+        # Inno Setup puts unins000.exe beside the app; an unzipped portable build has none.
+        portable = getattr(sys, "frozen", False) and not Path(sys.executable).with_name("unins000.exe").exists()
+        want = "Windows-x64-portable.zip" if portable else "Windows-x64-Setup.exe"
     else:
-        want = "Linux-amd64.deb"
+        want = "Linux-x86_64.AppImage" if os.environ.get("APPIMAGE") else "Linux-amd64.deb"
     return next((n for n in assets if n.endswith(want)), None)
 
 
@@ -245,9 +247,25 @@ def fetch_verified(result: CheckResult, tmp_dir: Path, token: str | None = None,
     return path
 
 
+def is_portable_asset(name: str) -> bool:
+    return name.lower().endswith((".zip", ".appimage"))
+
+
+def done_hint(name: str) -> str:
+    if is_portable_asset(name):
+        return f"Verified {name}. Its folder is open: replace your current copy with it, then restart."
+    how = "drag YasForma to Applications, then restart" if sys.platform == "darwin" else "finish it, then restart YasForma"
+    return f"Verified {name}. The installer is open: {how}."
+
+
 def open_installer(path: Path) -> None:
     """The only place downloaded code is touched: the platform's own installer (DMG mount, Setup.exe, package manager)."""
-    if sys.platform == "darwin":
+    if is_portable_asset(path.name):  # nothing to run: show the verified file; the user swaps it in themselves
+        if sys.platform == "win32":
+            subprocess.Popen(["explorer", "/select,", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path.parent)])
+    elif sys.platform == "darwin":
         subprocess.Popen(["open", str(path)])
     elif sys.platform == "win32":
         os.startfile(str(path))  # type: ignore[attr-defined]
