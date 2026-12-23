@@ -169,6 +169,13 @@ class DataSafety(unittest.TestCase):
             (d / "update-token").unlink()  # user removed the token after the backup
             self.assertTrue(u.rollback_data(d))
             self.assertFalse((d / "update-token").exists())
+            (d / "update-token").write_text("kept"); backup = u.backup_data("0.5.0", d); (d / "update-token").unlink()
+            (d / "update-token").write_text("current"); (d / "update-token").chmod(0o644)
+            with patch("yasforma.updater.data_dir", return_value=d):
+                self.assertTrue(u.rollback_data(d))
+                if os.name != "nt":
+                    self.assertEqual((d / "update-token").stat().st_mode & 0o777, 0o600)
+                self.assertEqual((d / "update-token").read_text(), "current")
 
     def test_boot_state_flow(self):
         with tempfile.TemporaryDirectory() as t:

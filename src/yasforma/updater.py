@@ -318,8 +318,7 @@ def rollback_data(d: Path | None = None) -> bool:
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(backup, d)
     if token is not None:
-        _token_file().write_text(token, encoding="utf-8")
-        os.chmod(_token_file(), 0o600)
+        _write_token_file(token)
     p.unlink(missing_ok=True)
     shutil.rmtree(backup, ignore_errors=True)
     return True
@@ -328,6 +327,16 @@ def rollback_data(d: Path | None = None) -> bool:
 # ---- token storage ------------------------------------------------------------------------------------------
 def _token_file() -> Path:
     return data_dir() / "update-token"
+
+
+def _write_token_file(token: str) -> None:
+    """Single writer: the file is created 0600 from the start (never world-readable, even briefly)."""
+    f = _token_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(token)
+    os.chmod(f, 0o600)  # also tightens a pre-existing file
 
 
 def get_token_file() -> str | None:
@@ -361,13 +370,7 @@ def set_token(token: str) -> None:
         return
     except Exception:
         pass
-    # shortcut: 0600 file instead of the OS keyring, until `keyring` ships in the frozen app
-    f = _token_file()
-    f.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(token)
-    os.chmod(f, 0o600)
+    _write_token_file(token)  # shortcut: 0600 file instead of the OS keyring, until `keyring` ships in the frozen app
 
 
 def clear_token() -> None:
