@@ -101,7 +101,7 @@ class Studio:
                 pass
 
     def _draw_jasmine_mark(self, parent: tk.Widget) -> tk.Canvas:
-        canvas = tk.Canvas(parent, width=32, height=32, bg=BG, highlightthickness=0)
+        canvas = tk.Canvas(parent, width=56, height=56, bg=BG, highlightthickness=0)
         canvas.create_oval(2, 2, 30, 30, fill=SURFACE, outline=BORDER, width=1)
         cx, cy = 16.0, 16.0
         for i in range(5):
@@ -110,6 +110,7 @@ class Studio:
             py = cy + 6.5 * math.sin(angle)
             canvas.create_oval(px - 3.2, py - 3.2, px + 3.2, py + 3.2, fill=TEXT, outline="")
         canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=GOLD, outline="")
+        canvas.scale("all", 0, 0, 1.75, 1.75)
         return canvas
 
     def _build(self) -> None:
@@ -123,7 +124,7 @@ class Studio:
         style.configure("Secondary.TLabel", background=BG, foreground=SECONDARY, font=(ui, 10))
         style.configure("Muted.TLabel", background=BG, foreground=MUTED, font=(ui, 9))
         style.configure("CardMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
-        style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 16, "bold"))
+        style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 22, "bold"))
         style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 6), borderwidth=0, font=(ui, 10))
         style.map("Y.TButton", background=[("active", "#2A303B"), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
         style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 6), borderwidth=0, font=(ui, 10, "bold"))
