@@ -160,6 +160,16 @@ class DataSafety(unittest.TestCase):
             self.assertEqual((d / "settings.json").read_text(), '{"output_dir": "/keep/me"}')
             self.assertFalse(backup.exists())
 
+    def test_backup_excludes_token_and_rollback_keeps_current_token_state(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "YasForma"; d.mkdir()
+            (d / "settings.json").write_text("{}"); (d / "update-token").write_text("secret")
+            backup = u.backup_data("0.5.0", d)
+            self.assertFalse((backup / "update-token").exists())
+            (d / "update-token").unlink()  # user removed the token after the backup
+            self.assertTrue(u.rollback_data(d))
+            self.assertFalse((d / "update-token").exists())
+
     def test_boot_state_flow(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t) / "YasForma"; d.mkdir()

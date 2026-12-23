@@ -271,7 +271,7 @@ def backup_data(version_to: str, d: Path | None = None) -> Path:
     if backup.exists():
         shutil.rmtree(backup)
     if d.exists():
-        shutil.copytree(d, backup)
+        shutil.copytree(d, backup, ignore=shutil.ignore_patterns("update-token"))  # never copy the credential
     else:
         backup.mkdir(parents=True)
     _pending_path(d).write_text(json.dumps({"from": VERSION, "to": version_to, "backup": str(backup), "attempts": 0}), encoding="utf-8")
@@ -314,8 +314,12 @@ def rollback_data(d: Path | None = None) -> bool:
         return False
     if not backup.is_dir():
         return False
+    token = get_token_file()  # rollback restores settings, not credentials: keep the current token state
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(backup, d)
+    if token is not None:
+        _token_file().write_text(token, encoding="utf-8")
+        os.chmod(_token_file(), 0o600)
     p.unlink(missing_ok=True)
     shutil.rmtree(backup, ignore_errors=True)
     return True
@@ -324,6 +328,13 @@ def rollback_data(d: Path | None = None) -> bool:
 # ---- token storage ------------------------------------------------------------------------------------------
 def _token_file() -> Path:
     return data_dir() / "update-token"
+
+
+def get_token_file() -> str | None:
+    try:
+        return _token_file().read_text(encoding="utf-8")
+    except OSError:
+        return None
 
 
 def get_token() -> str | None:
