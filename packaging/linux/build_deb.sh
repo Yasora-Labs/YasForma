@@ -7,7 +7,7 @@ mkdir -p "$package/DEBIAN" "$package/opt/yasforma" "$package/usr/share/applicati
 cp -a dist/YasForma/. "$package/opt/yasforma/"
 cat > "$package/DEBIAN/control" <<'CONTROL'
 Package: yasforma
-Version: 0.4.2
+Version: 0.4.3
 Section: utils
 Priority: optional
 Architecture: amd64

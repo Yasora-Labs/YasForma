@@ -1,3 +1,3 @@
 """YasForma — desktop wrapper around Microsoft's MarkItDown."""
-VERSION = "0.4.2-alpha"
+VERSION = "0.4.3-alpha"
 ENGINE_PIN = "0.1.9"

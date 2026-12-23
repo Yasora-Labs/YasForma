@@ -1,5 +1,5 @@
 #define MyAppName "YasForma"
-#define MyAppVersion "0.4.2"
+#define MyAppVersion "0.4.3"
 #define MyExe "YasForma.exe"
 [Setup]
 AppId={{9BC4BC38-9D82-4AA7-B4C9-D3AC34727071}

@@ -7,6 +7,10 @@ import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
@@ -34,8 +38,8 @@ public final class MainActivity extends Activity {
 
     // Warm jasmine paper Glass UI tokens
     private static final int COLOR_BG = Color.rgb(238, 246, 246);
-    private static final int COLOR_SURFACE = Color.rgb(255, 255, 255);
-    private static final int COLOR_PREVIEW = Color.rgb(244, 250, 250);
+    private static final int COLOR_SURFACE = Color.argb(176, 255, 255, 255);
+    private static final int COLOR_PREVIEW = Color.argb(176, 244, 250, 250);
     private static final int COLOR_BORDER = Color.rgb(205, 225, 226);
     private static final int COLOR_TEXT = Color.rgb(16, 33, 35);
     private static final int COLOR_SECONDARY = Color.rgb(67, 92, 95);
@@ -60,7 +64,9 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(20));
-        root.setBackgroundColor(COLOR_BG);
+        BitmapDrawable flower = (BitmapDrawable) getDrawable(R.drawable.yasforma_glass);
+        flower.setGravity(Gravity.CENTER);
+        root.setBackground(new LayerDrawable(new Drawable[] {new ColorDrawable(COLOR_BG), flower}));
 
         // Header row with flat jasmine icon
         LinearLayout headerRow = new LinearLayout(this);
@@ -194,7 +200,7 @@ public final class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(14);
         if (primary) {
-            b.setTextColor(COLOR_PREVIEW);
+            b.setTextColor(COLOR_BG);
             b.setBackground(cardSurface(COLOR_TEXT, COLOR_TEXT, 10));
         } else {
             b.setTextColor(COLOR_TEXT);

@@ -16,7 +16,7 @@ Your files are converted on your device and are never changed. Pick files or a w
 
 <img src="docs/screenshots/desktop-macos.png" width="740" alt="The macOS window: five converted documents in a queue and the Markdown of the first one in the editor">
 
-<img src="docs/screenshots/desktop-convert.png" width="740" alt="The same window on Linux">
+<img src="docs/screenshots/desktop-convert.png" width="740" alt="The same window showing a converted spreadsheet">
 
 *The screenshots use made-up demo documents. The first desktop picture is the app window on macOS (run from source), the second the Linux build under a virtual display; the Android pictures come from an emulator.*
 
