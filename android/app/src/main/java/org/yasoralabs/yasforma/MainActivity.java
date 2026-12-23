@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_DOCUMENT = 101;
     private static final int SAVE_MARKDOWN = 102;
 
-    // Yasora Design System v0.4.0 Midnight tokens (navy-grey, as in YasMemora); YasForma accent = blue-300
+    // Yasora Design System v0.4.0 Midnight tokens (navy-grey, as in YasMemora); accent = DS v0.5.0 lilac (DS commit 169a708)
     private static final int COLOR_BG = Color.rgb(14, 14, 22);
     private static final int COLOR_SURFACE = Color.rgb(21, 21, 31);
     private static final int COLOR_PREVIEW = Color.rgb(11, 11, 18);
@@ -44,8 +44,8 @@ public final class MainActivity extends Activity {
     private static final int COLOR_TEXT = Color.rgb(242, 242, 247);
     private static final int COLOR_SECONDARY = Color.rgb(192, 192, 206);
     private static final int COLOR_MUTED = Color.rgb(147, 147, 166);
-    private static final int COLOR_ACCENT = Color.rgb(125, 180, 238);
-    private static final int COLOR_ACCENT_INK = Color.rgb(20, 20, 28);
+    private static final int COLOR_ACCENT = Color.rgb(189, 180, 234);
+    private static final int COLOR_ACCENT_INK = Color.rgb(27, 27, 26);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView status;

@@ -7,7 +7,7 @@ import sys
 import tkinter as tk
 from tkinter import font as tkfont
 
-# Yasora Design System v0.4.0 Midnight neutrals (navy-grey, as in YasMemora); YasForma accent = blue-300
+# Yasora Design System v0.4.0 Midnight neutrals (navy-grey, as in YasMemora); accent = DS v0.5.0 lilac (DS commit 169a708)
 BG = "#0E0E16"
 SURFACE = "#15151F"
 RAISED = "#1E1E2B"
@@ -16,9 +16,10 @@ BORDER_STRONG = "#3A3A4E"
 TEXT = "#F2F2F7"
 SECONDARY = "#C0C0CE"
 MUTED = "#9393A6"
-ACCENT = "#7DB4EE"
-ACCENT_HOVER = "#9CC6F3"
-ACCENT_TEXT = "#14141C"
+ACCENT = "#BDB4EA"  # dark; light theme is #5B4BC4 (ACCENT_LIGHT)
+ACCENT_LIGHT = "#5B4BC4"
+ACCENT_HOVER = "#CDC6F0"
+ACCENT_TEXT = "#1B1B1A"
 HOVER = "#262636"
 EDITOR_BG = "#0B0B12"
 CARD_RADIUS = 28  # DS v0.5.0 radius.card
