@@ -9,6 +9,7 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
@@ -19,6 +20,8 @@ from .paths import source_items
 from .settings import load_settings, save_settings
 from .widgets import (ACCENT, ACCENT_HOVER, ACCENT_TEXT, BG, BORDER, BORDER_STRONG, CARD_RADIUS, EDITOR_BG, HOVER, INNER_RADIUS,
                       MUTED, RAISED, SECONDARY, SURFACE, TEXT, PillButton, RoundBox, has_arabic, mono_font, ui_font)
+from . import updater
+from .update_ui import UpdatePrompt, UpdatesDialog
 from .updates import latest_versions, RELEASES, installed_engine_version
 
 POLICY_LABELS = {
@@ -72,6 +75,9 @@ class Studio:
             self.add_sources([Path(initial_path)])
         self.root.after(100, self._drain_events)
         self.root.protocol("WM_DELETE_WINDOW", self._close)
+        self._boot = updater.boot_state()
+        if not os.environ.get("YASFORMA_DISABLE_UPDATE_CHECK"):
+            self.root.after(1500, self._startup_update_tasks)
 
     def _icon(self) -> None:
         asset = Path(__file__).parent / "assets" / "yasforma.png"
@@ -147,7 +153,7 @@ class Studio:
         title_row = tk.Frame(header, bg=BG)
         title_row.pack(fill="x")
         tk.Label(title_row, text="Convert documents", bg=BG, fg=TEXT, font=(ui, 32)).pack(side="left")
-        PillButton(title_row, "Check updates", command=self._check_updates, icon="download", bg=BG).pack(side="right", anchor="s", pady=(0, 4))
+        PillButton(title_row, "Updates", command=self._check_updates, icon="download", bg=BG).pack(side="right", anchor="s", pady=(0, 4))
         tk.Label(header, text=f"Local conversion with MarkItDown {installed_engine_version()}. Your files never leave this device.",
                  bg=BG, fg=MUTED, font=(ui, 13)).pack(anchor="w", pady=(4, 0))
 
@@ -587,6 +593,15 @@ class Studio:
                     )
                     if open_page:
                         webbrowser.open(RELEASES)
+                elif kind == "update_result":
+                    result, manual, token, then = payload
+                    if result.status != "offline":
+                        self.settings["update_last_check"] = time.time()
+                        self._persist_settings()
+                    if then:
+                        then(result)
+                    if updater.worth_proposing(result, self.settings, manual):
+                        UpdatePrompt(self, result, token)
                 elif kind == "error":
                     messagebox.showerror("Update check", str(payload))
                 elif kind == "ollama":
@@ -618,8 +633,23 @@ class Studio:
             messagebox.showerror("Open folder", str(exc))
 
     def _check_updates(self) -> None:
-        self.status.set("Checking GitHub releases and PyPI...")
-        threading.Thread(target=lambda: self.events.put(("updates", latest_versions())), daemon=True).start()
+        UpdatesDialog(self)
+
+    def _startup_update_tasks(self) -> None:
+        if self._boot == "rollback_offer" and messagebox.askyesno(
+                "Update", "YasForma did not start cleanly after the last update.\n\nRestore your settings from the backup made before updating?"):
+            updater.rollback_data()
+            self.settings = load_settings()
+        self.root.after(3000, updater.mark_started_ok if self._boot != "rollback_offer" else (lambda: None))
+        if updater.should_check(self.settings):
+            self.run_update_check(manual=False)
+
+    def run_update_check(self, manual: bool, then=None) -> None:
+        """Background GitHub check; results come back through the event queue. Auto checks are silent on failure."""
+        token, beta = updater.get_token(), self.settings["update_beta"]
+        def work() -> None:
+            self.events.put(("update_result", (updater.check_latest(token, beta), manual, token, then)))
+        threading.Thread(target=work, daemon=True).start()
 
     def _close(self) -> None:
         if self.busy:
