@@ -22,3 +22,4 @@ android/app/build/
 .DS_Store
 src/yasforma/assets/yasforma.icns
 .serena/
+release-assets/

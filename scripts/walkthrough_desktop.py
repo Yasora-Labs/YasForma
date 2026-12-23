@@ -9,7 +9,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1]).resolve(); out.mkdir(parents=True, exist_ok=True)
 home = Path(tempfile.mkdtemp(prefix="yasforma-wt-"))
-os.environ["HOME"] = str(home)
+os.environ["HOME"] = str(home); os.environ["YASFORMA_DISABLE_UPDATE_CHECK"] = "1"
 sys.path[:0] = [str(root / "src"), str(root / "tests")]
 import tkinter as tk
 from yasforma import app
@@ -50,5 +50,10 @@ studio.table.selection_set(studio.table.get_children()[0]); studio._on_select_ro
 studio._load_preview(next(p for p in (home / "Documents" / "YasForma").rglob("persian.html.md")))
 shot("desktop-04-rtl-persian-preview.png")
 studio._select_nav("Preview"); shot("desktop-05-preview-tab.png")
+from yasforma import updater
+from yasforma.update_ui import UpdatePrompt, UpdatesDialog
+d = UpdatesDialog(studio); d.status.set(updater.PRIVATE_MESSAGE); d.geometry("+300+160"); shot("desktop-06-updates-settings-private-repo.png"); d.destroy()
+d = UpdatePrompt(studio, updater.CheckResult("available", "0.5.0", "- Lilac accent and pill navigation\n- Faster folder conversion\n- Fixes for Persian text preview", {}), None)
+d.geometry("+300+120"); shot("desktop-07-update-available-dialog.png"); d.destroy()
 r.destroy()
 print("OK", out)

@@ -1,4 +1,5 @@
 """YasMemora-style widgets: pill buttons, rounded surfaces, RTL preview tagging."""
+import os as _os; _os.environ["YASFORMA_DISABLE_UPDATE_CHECK"] = "1"  # no real network in tests
 import sys, tkinter as tk, unittest
 from pathlib import Path
 

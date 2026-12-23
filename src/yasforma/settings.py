@@ -33,6 +33,10 @@ def default_settings() -> dict[str, Any]:
         "collision_policy": "skip",
         "theme": "jasmine-dark",
         "ollama_enabled": False,
+        "update_auto_check": True,
+        "update_beta": False,
+        "update_skipped": "",
+        "update_last_check": 0,
     }
 
 
@@ -50,6 +54,14 @@ def _normalize(raw: dict[str, Any]) -> dict[str, Any]:
     ollama = raw.get("ollama_enabled")
     if isinstance(ollama, bool):
         cfg["ollama_enabled"] = ollama
+    for key in ("update_auto_check", "update_beta"):
+        if isinstance(raw.get(key), bool):
+            cfg[key] = raw[key]
+    if isinstance(raw.get("update_skipped"), str) and len(raw["update_skipped"]) <= 50:
+        cfg["update_skipped"] = raw["update_skipped"]
+    last = raw.get("update_last_check")
+    if isinstance(last, (int, float)) and not isinstance(last, bool) and last >= 0:
+        cfg["update_last_check"] = float(last)
     return cfg
 
 

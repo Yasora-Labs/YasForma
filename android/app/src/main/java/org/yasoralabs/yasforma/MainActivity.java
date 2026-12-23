@@ -2,7 +2,12 @@ package org.yasoralabs.yasforma;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
 import android.database.Cursor;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -35,19 +40,26 @@ public final class MainActivity extends Activity {
     private static final int SAVE_MARKDOWN = 102;
 
     // Yasora Design System v0.4.0 Midnight tokens (navy-grey, as in YasMemora); accent = DS v0.5.0 lilac (DS commit 169a708)
-    private static final int COLOR_BG = Color.rgb(14, 14, 22);
-    private static final int COLOR_SURFACE = Color.rgb(21, 21, 31);
-    private static final int COLOR_PREVIEW = Color.rgb(11, 11, 18);
-    private static final int COLOR_BORDER = Color.rgb(43, 43, 59);
-    private static final int COLOR_BORDER_STRONG = Color.rgb(58, 58, 78);
-    private static final int COLOR_RAISED = Color.rgb(30, 30, 43);
-    private static final int COLOR_TEXT = Color.rgb(242, 242, 247);
-    private static final int COLOR_SECONDARY = Color.rgb(192, 192, 206);
-    private static final int COLOR_MUTED = Color.rgb(147, 147, 166);
-    private static final int COLOR_ACCENT = Color.rgb(189, 180, 234);
+    static final int COLOR_BG = Color.rgb(14, 14, 22);
+    static final int COLOR_SURFACE = Color.rgb(21, 21, 31);
+    static final int COLOR_PREVIEW = Color.rgb(11, 11, 18);
+    static final int COLOR_BORDER = Color.rgb(43, 43, 59);
+    static final int COLOR_BORDER_STRONG = Color.rgb(58, 58, 78);
+    static final int COLOR_RAISED = Color.rgb(30, 30, 43);
+    static final int COLOR_TEXT = Color.rgb(242, 242, 247);
+    static final int COLOR_SECONDARY = Color.rgb(192, 192, 206);
+    static final int COLOR_MUTED = Color.rgb(147, 147, 166);
+    static final int COLOR_ACCENT = Color.rgb(189, 180, 234);
     private static final int COLOR_ACCENT_INK = Color.rgb(27, 27, 26);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private UpdateUi updateUi;
+    private Button tabUpdates;
+    private View[] panes;
+
+    ExecutorService executor() {
+        return executor;
+    }
     private TextView status;
     private TextView preview;
     private Button saveButton;
@@ -174,6 +186,10 @@ public final class MainActivity extends Activity {
         FrameLayout content = new FrameLayout(this);
         content.addView(convertPane);
         content.addView(scroll);
+        updateUi = new UpdateUi(this);
+        View updatesPane = updateUi.buildPane();
+        content.addView(updatesPane);
+        panes = new View[] {convertPane, scroll, updatesPane};
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         // Floating glass pill (YasMemora): mark + name on wide screens, icon+label tabs; bottom pill on phones.
         LinearLayout nav = new LinearLayout(this);
@@ -198,19 +214,23 @@ public final class MainActivity extends Activity {
         }
         tabConvert = styledButton("Convert", false);
         tabPreview = styledButton("Preview", false);
+        tabUpdates = styledButton("Updates", false);
+        tabUpdates.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_update, 0, 0, 0);
         tabConvert.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_convert, 0, 0, 0);
         tabPreview.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_preview, 0, 0, 0);
-        for (Button t : new Button[] {tabConvert, tabPreview}) {
-            t.setCompoundDrawablePadding(dp(8));
-            t.setPaddingRelative(dp(20), 0, dp(20), 0);
+        for (Button t : new Button[] {tabConvert, tabPreview, tabUpdates}) {
+            t.setCompoundDrawablePadding(dp(6));
+            t.setPaddingRelative(dp(12), 0, dp(14), 0);
         }
-        tabConvert.setOnClickListener(v -> showTab(convertPane, scroll, true));
-        tabPreview.setOnClickListener(v -> showTab(convertPane, scroll, false));
+        tabConvert.setOnClickListener(v -> showTab(0));
+        tabPreview.setOnClickListener(v -> showTab(1));
+        tabUpdates.setOnClickListener(v -> showTab(2));
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-2, dp(44));
         tabParams.setMarginEnd(dp(4));
         nav.addView(tabConvert, tabParams);
-        nav.addView(tabPreview, new LinearLayout.LayoutParams(-2, dp(44)));
-        showTab(convertPane, scroll, true);
+        nav.addView(tabPreview, tabParams);
+        nav.addView(tabUpdates, new LinearLayout.LayoutParams(-2, dp(44)));
+        showTab(0);
         LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-2, -2);
         navParams.gravity = Gravity.CENTER_HORIZONTAL;
         if (bottomNav) {
@@ -223,14 +243,32 @@ public final class MainActivity extends Activity {
 
         setContentView(root);
         acceptShareIntent(getIntent());
+        updateUi.runCheck(false);
+        IntentFilter filter = new IntentFilter(UpdateInstaller.ACTION_STATUS);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installStatus, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installStatus, filter);
     }
 
-    private void showTab(View convertPane, View previewPane, boolean convert) {
-        convertPane.setVisibility(convert ? View.VISIBLE : View.GONE);
-        previewPane.setVisibility(convert ? View.GONE : View.VISIBLE);
+    // PackageInstaller asks us to launch the system confirmation; failures are reported, app data is never touched.
+    private final BroadcastReceiver installStatus = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int code = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (code == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) startActivity(confirm);
+            } else if (code != PackageInstaller.STATUS_SUCCESS) {
+                Toast.makeText(MainActivity.this, "Update not installed: " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
+            }
+        }
+    };
+
+    private void showTab(int index) {
+        for (int i = 0; i < panes.length; i++) panes[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
         if (tabConvert == null) return;
-        styleTab(tabConvert, convert);
-        styleTab(tabPreview, !convert);
+        styleTab(tabConvert, index == 0);
+        styleTab(tabPreview, index == 1);
+        styleTab(tabUpdates, index == 2);
     }
 
     private void styleTab(Button tab, boolean selected) {
@@ -241,7 +279,7 @@ public final class MainActivity extends Activity {
         tab.setBackground(cardSurface(selected ? COLOR_RAISED : COLOR_SURFACE, selected ? COLOR_BORDER_STRONG : COLOR_SURFACE, 22));
     }
 
-    private GradientDrawable cardSurface(int fill, int stroke, int radiusDp) {
+    GradientDrawable cardSurface(int fill, int stroke, int radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
         d.setCornerRadius(dp(radiusDp));
@@ -250,7 +288,7 @@ public final class MainActivity extends Activity {
     }
 
     // Outlined pill (or accent-filled for the primary action); dimmed text when disabled.
-    private Button styledButton(String label, boolean primary) {
+    Button styledButton(String label, boolean primary) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -287,7 +325,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private int dp(int x) {
+    int dp(int x) {
         return Math.round(x * getResources().getDisplayMetrics().density);
     }
 
@@ -398,6 +436,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterReceiver(installStatus);
         executor.shutdownNow();
         super.onDestroy();
     }
