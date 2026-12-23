@@ -1,4 +1,4 @@
-"""WCAG AA contrast for the pinned Yasora Design System v0.4.0 palette (desktop dark, Android light)."""
+"""WCAG AA contrast for the pinned Yasora Design System v0.4.0 palette (desktop and Android, Midnight dark)."""
 import re, sys, unittest
 from pathlib import Path
 
@@ -29,7 +29,7 @@ class Contrast(unittest.TestCase):
                 self.assertGreaterEqual(ratio(hexrgb(fg), hexrgb(bg)), 4.5, (fg, bg))
         self.assertGreaterEqual(ratio(hexrgb(a.ACCENT_TEXT), hexrgb(a.ACCENT)), 4.5)
 
-    def test_android_light(self):
+    def test_android_dark(self):
         src = (ROOT / "android/app/src/main/java/org/yasoralabs/yasforma/MainActivity.java").read_text()
         c = {k: tuple(map(int, v.split(","))) for k, v in re.findall(r"(COLOR_\w+) = Color\.rgb\(([\d, ]+)\)", src)}
         for fg in ("COLOR_TEXT", "COLOR_SECONDARY", "COLOR_MUTED", "COLOR_ACCENT"):
