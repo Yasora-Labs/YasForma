@@ -1,6 +1,6 @@
 # Acceptance Matrix — YasForma (2026-12-22)
 
-Statuses: PASS, FAIL, BLOCKED, NOT TESTED, NOT APPLICABLE. Evidence: `docs/evidence/`. Base commit 71b6097 + this change.
+Statuses: PASS, FAIL, BLOCKED, NOT TESTED, NOT APPLICABLE. Screenshot evidence is kept outside the public repository. Base commit 71b6097 + this change.
 Desktop (MarkItDown 0.1.9) and Android (independent Java converter, no PDF/OCR) are separate capability sets; see `PLATFORM_MATRIX.md` §1.
 
 | Platform | Implementation | Build | Installation | Launch | Core functionality | UI/responsiveness | Accessibility | Security/privacy | Regression tests | Upgrade compat. | Backup/recovery | Physical device | Independent QA | Owner acceptance |
