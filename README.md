@@ -14,9 +14,11 @@ Your files are converted on your device and are never changed. Pick files or a w
 |---|---|---|
 | <img src="docs/screenshots/phone-home.png" width="240" alt="Android start screen listing the supported formats"> | <img src="docs/screenshots/phone-docx.png" width="240" alt="A Word file converted to Markdown on Android"> | <img src="docs/screenshots/phone-xlsx.png" width="240" alt="An Excel sheet converted to a Markdown table on Android"> |
 
-<img src="docs/screenshots/desktop-convert.png" width="740" alt="The desktop window: five converted documents in a queue and the Markdown of the first one in the editor">
+<img src="docs/screenshots/desktop-macos.png" width="740" alt="The macOS window: five converted documents in a queue and the Markdown of the first one in the editor">
 
-*The screenshots use made-up demo documents. The desktop picture was taken from the Linux build under a virtual display (fonts differ on Windows and macOS); the Android pictures come from an emulator.*
+<img src="docs/screenshots/desktop-convert.png" width="740" alt="The same window on Linux">
+
+*The screenshots use made-up demo documents. The first desktop picture is the app window on macOS (run from source), the second the Linux build under a virtual display; the Android pictures come from an emulator.*
 
 ## Features
 
