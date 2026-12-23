@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -33,15 +34,18 @@ public final class MainActivity extends Activity {
     private static final int PICK_DOCUMENT = 101;
     private static final int SAVE_MARKDOWN = 102;
 
-    // Yasora Design System v0.4.0 light tokens
-    private static final int COLOR_BG = Color.rgb(255, 255, 255);
-    private static final int COLOR_SURFACE = Color.rgb(246, 246, 245);
-    private static final int COLOR_PREVIEW = Color.rgb(255, 255, 255);
-    private static final int COLOR_BORDER = Color.rgb(233, 233, 230);
-    private static final int COLOR_TEXT = Color.rgb(27, 27, 26);
-    private static final int COLOR_SECONDARY = Color.rgb(72, 72, 70);
-    private static final int COLOR_MUTED = Color.rgb(107, 107, 104);
-    private static final int COLOR_ACCENT = Color.rgb(31, 95, 168);
+    // Yasora Design System v0.4.0 Midnight tokens (navy-grey, as in YasMemora); YasForma accent = blue-300
+    private static final int COLOR_BG = Color.rgb(14, 14, 22);
+    private static final int COLOR_SURFACE = Color.rgb(21, 21, 31);
+    private static final int COLOR_PREVIEW = Color.rgb(11, 11, 18);
+    private static final int COLOR_BORDER = Color.rgb(43, 43, 59);
+    private static final int COLOR_BORDER_STRONG = Color.rgb(58, 58, 78);
+    private static final int COLOR_RAISED = Color.rgb(30, 30, 43);
+    private static final int COLOR_TEXT = Color.rgb(242, 242, 247);
+    private static final int COLOR_SECONDARY = Color.rgb(192, 192, 206);
+    private static final int COLOR_MUTED = Color.rgb(147, 147, 166);
+    private static final int COLOR_ACCENT = Color.rgb(125, 180, 238);
+    private static final int COLOR_ACCENT_INK = Color.rgb(20, 20, 28);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView status;
@@ -58,50 +62,35 @@ public final class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(COLOR_BG);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        getWindow().setNavigationBarColor(COLOR_BG);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPaddingRelative(dp(20), dp(24), dp(20), dp(20));
         root.setBackgroundColor(COLOR_BG);
 
-        // Header row with flat jasmine icon
-        LinearLayout headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
-        headerParams.bottomMargin = dp(16);
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.yasforma_icon);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        iconParams.setMarginEnd(dp(12));
-        headerRow.addView(icon, iconParams);
-
-        LinearLayout titleCol = new LinearLayout(this);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
+        boolean bottomNav = NavLayout.atBottom(getResources().getConfiguration().screenWidthDp);
         TextView header = new TextView(this);
-        header.setText("YasForma");
-        header.setTextSize(20);
-        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setText("Convert documents");
+        header.setTextSize(32);
         header.setTextColor(COLOR_TEXT);
-        titleCol.addView(header);
-
+        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
         TextView description = new TextView(this);
-        description.setText("Offline Android companion · Local conversion");
-        description.setTextSize(13);
-        description.setTextColor(COLOR_SECONDARY);
-        titleCol.addView(description);
-        headerRow.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(headerRow, headerParams);
+        description.setText("Offline Android companion. Your files never leave this device.");
+        description.setTextSize(14);
+        description.setTextColor(COLOR_MUTED);
+        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
+        descParams.topMargin = dp(4);
+        descParams.bottomMargin = dp(20);
+        root.addView(description, descParams);
 
         // Convert tab: controls card + status
         LinearLayout convertPane = new LinearLayout(this);
         convertPane.setOrientation(LinearLayout.VERTICAL);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPaddingRelative(dp(16), dp(16), dp(16), dp(16));
-        card.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 16));
+        card.setPaddingRelative(dp(20), dp(20), dp(20), dp(20));
+        card.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 28));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         cardParams.bottomMargin = dp(16);
 
@@ -170,13 +159,14 @@ public final class MainActivity extends Activity {
 
         // Preview surface
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackground(cardSurface(COLOR_PREVIEW, COLOR_BORDER, 12));
-        scroll.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
+        scroll.setBackground(cardSurface(COLOR_PREVIEW, COLOR_BORDER, 28));
+        scroll.setPaddingRelative(dp(20), dp(16), dp(20), dp(16));
         preview = new TextView(this);
         preview.setTextSize(13);
         preview.setTypeface(Typeface.MONOSPACE);
         preview.setTextColor(COLOR_TEXT);
         preview.setTextIsSelectable(true);
+        preview.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG); // Persian/Arabic paragraphs render RTL
         preview.setText("Choose a file to preview its Markdown. Original files stay unchanged.\n\nPDF and image OCR are not included in this offline Android companion.");
         scroll.addView(preview);
 
@@ -185,27 +175,50 @@ public final class MainActivity extends Activity {
         content.addView(convertPane);
         content.addView(scroll);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        // Floating glass pill (YasMemora): mark + name on wide screens, icon+label tabs; bottom pill on phones.
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
-        nav.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 16));
+        nav.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 32));
+        if (!bottomNav) {
+            ImageView mark = new ImageView(this);
+            mark.setImageResource(R.drawable.yasforma_icon);
+            LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(32), dp(32));
+            markParams.setMarginStart(dp(8));
+            markParams.setMarginEnd(dp(8));
+            nav.addView(mark, markParams);
+            TextView name = new TextView(this);
+            name.setText("YasForma");
+            name.setTextSize(16);
+            name.setTextColor(COLOR_TEXT);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-2, -2);
+            nameParams.setMarginEnd(dp(16));
+            nav.addView(name, nameParams);
+        }
         tabConvert = styledButton("Convert", false);
         tabPreview = styledButton("Preview", false);
+        tabConvert.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_convert, 0, 0, 0);
+        tabPreview.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_preview, 0, 0, 0);
+        for (Button t : new Button[] {tabConvert, tabPreview}) {
+            t.setCompoundDrawablePadding(dp(8));
+            t.setPaddingRelative(dp(20), 0, dp(20), 0);
+        }
         tabConvert.setOnClickListener(v -> showTab(convertPane, scroll, true));
         tabPreview.setOnClickListener(v -> showTab(convertPane, scroll, false));
-        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(44), 1);
-        tabParams.setMarginEnd(dp(8));
+        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-2, dp(44));
+        tabParams.setMarginEnd(dp(4));
         nav.addView(tabConvert, tabParams);
-        nav.addView(tabPreview, new LinearLayout.LayoutParams(0, dp(44), 1));
+        nav.addView(tabPreview, new LinearLayout.LayoutParams(-2, dp(44)));
         showTab(convertPane, scroll, true);
-        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-1, -2);
-        // Wide screens: floating bar under the header; small screens: bottom bar.
-        if (NavLayout.atBottom(getResources().getConfiguration().screenWidthDp)) {
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-2, -2);
+        navParams.gravity = Gravity.CENTER_HORIZONTAL;
+        if (bottomNav) {
             navParams.topMargin = dp(12);
             root.addView(nav, navParams);
         } else {
-            navParams.bottomMargin = dp(12);
-            root.addView(nav, 1, navParams);
+            navParams.bottomMargin = dp(16);
+            root.addView(nav, 0, navParams);
         }
 
         setContentView(root);
@@ -222,8 +235,10 @@ public final class MainActivity extends Activity {
 
     private void styleTab(Button tab, boolean selected) {
         tab.setSelected(selected);
-        tab.setTextColor(selected ? COLOR_ACCENT : COLOR_SECONDARY);
-        tab.setBackground(cardSurface(selected ? COLOR_PREVIEW : COLOR_SURFACE, selected ? COLOR_ACCENT : COLOR_BORDER, 10));
+        int ink = selected ? COLOR_TEXT : COLOR_SECONDARY;
+        tab.setTextColor(ink);
+        tab.setCompoundDrawableTintList(ColorStateList.valueOf(ink));
+        tab.setBackground(cardSurface(selected ? COLOR_RAISED : COLOR_SURFACE, selected ? COLOR_BORDER_STRONG : COLOR_SURFACE, 22));
     }
 
     private GradientDrawable cardSurface(int fill, int stroke, int radiusDp) {
@@ -234,18 +249,16 @@ public final class MainActivity extends Activity {
         return d;
     }
 
+    // Outlined pill (or accent-filled for the primary action); dimmed text when disabled.
     private Button styledButton(String label, boolean primary) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
         b.setTextSize(14);
-        if (primary) {
-            b.setTextColor(COLOR_PREVIEW);
-            b.setBackground(cardSurface(COLOR_TEXT, COLOR_TEXT, 10));
-        } else {
-            b.setTextColor(COLOR_TEXT);
-            b.setBackground(cardSurface(COLOR_SURFACE, COLOR_BORDER, 10));
-        }
+        b.setStateListAnimator(null);
+        int on = primary ? COLOR_ACCENT_INK : COLOR_TEXT;
+        b.setTextColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {COLOR_MUTED, on}));
+        b.setBackground(primary ? cardSurface(COLOR_ACCENT, COLOR_ACCENT, 14) : cardSurface(COLOR_SURFACE, COLOR_BORDER_STRONG, 14));
         return b;
     }
 

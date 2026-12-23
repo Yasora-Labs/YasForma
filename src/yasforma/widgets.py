@@ -21,7 +21,8 @@ ACCENT_HOVER = "#9CC6F3"
 ACCENT_TEXT = "#14141C"
 HOVER = "#262636"
 EDITOR_BG = "#0B0B12"
-CARD_RADIUS = 24
+CARD_RADIUS = 28  # DS v0.5.0 radius.card
+CONTROL_RADIUS = 14  # DS v0.5.0 radius.control (outlined rounded rectangle)
 INNER_RADIUS = 16
 
 
@@ -136,7 +137,7 @@ class PillButton(tk.Canvas):
             return
         fill, outline, fg = self._colors()
         self.delete("all")
-        self.create_polygon(round_points(1, 1, w - 1, h - 1, h / 2), smooth=True, fill=fill,
+        self.create_polygon(round_points(1, 1, w - 1, h - 1, h / 2 if self.variant == "tab" else CONTROL_RADIUS), smooth=True, fill=fill,
                             outline=ACCENT if self._focus and self.variant != "accent" else outline, width=1)
         text_w = self._font.measure(self.text)
         x = (w - text_w - (24 if self.icon else 0)) / 2
