@@ -1,7 +1,6 @@
 """Cross-platform desktop UI for the locally bundled MarkItDown engine."""
 from __future__ import annotations
 import argparse
-import math
 from pathlib import Path
 import os
 import queue
@@ -100,18 +99,9 @@ class Studio:
             except tk.TclError:
                 pass
 
-    def _draw_jasmine_mark(self, parent: tk.Widget) -> tk.Canvas:
-        canvas = tk.Canvas(parent, width=56, height=56, bg=BG, highlightthickness=0)
-        canvas.create_oval(2, 2, 30, 30, fill=SURFACE, outline=BORDER, width=1)
-        cx, cy = 16.0, 16.0
-        for i in range(5):
-            angle = math.radians(-90 + i * 72)
-            px = cx + 6.5 * math.cos(angle)
-            py = cy + 6.5 * math.sin(angle)
-            canvas.create_oval(px - 3.2, py - 3.2, px + 3.2, py + 3.2, fill=TEXT, outline="")
-        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=GOLD, outline="")
-        canvas.scale("all", 0, 0, 1.75, 1.75)
-        return canvas
+    def _draw_jasmine_mark(self, parent: tk.Widget) -> tk.Label:
+        self._mark = tk.PhotoImage(file=str(Path(__file__).parent / "assets" / "yasforma-header.png"))
+        return tk.Label(parent, image=self._mark, bg=BG, borderwidth=0)
 
     def _build(self) -> None:
         ui = _ui_font()
