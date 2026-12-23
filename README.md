@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.svg" width="96" alt="YasForma logo"></p>
+
 # YasForma — Intelligent Document & Productivity Studio
 
 **Transform documents into usable knowledge.** Local-first, cross-platform document conversion and Markdown editing — powered by Microsoft's [MarkItDown](https://github.com/microsoft/markitdown) on Windows, macOS and Linux.
