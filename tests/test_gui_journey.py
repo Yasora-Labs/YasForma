@@ -1,4 +1,5 @@
 """Drives the real Tk Studio window (needs a display; skipped only when Tk cannot open one)."""
+import os as _os; _os.environ["YASFORMA_DISABLE_UPDATE_CHECK"] = "1"  # no real network in tests
 import os, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest.mock import patch

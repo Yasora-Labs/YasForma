@@ -1,0 +1,5 @@
+a9c029b9478f3b897f2435262701742df2d41497f027d1836d4e90fdc079be8f  yasforma-macOS-arm64/YasForma-macOS-arm64.dmg
+3ac37fe9365a8093848c981171cd38f6f6ca73dbf1a1463ada7fbea27c194d1e  yasforma-macOS-x64/YasForma-macOS-x86_64.dmg
+3c8969c47ae05ff9363b95a4e310340d8bc2a40178f198d1bc84e5877fc186fd  yasforma-Windows-x64/YasForma-Windows-x64-Setup.exe
+daab84270bfe521e6aa9d73da34fab8b2557a3db6a141a5b2a31240b755acd18  yasforma-Linux-amd64/YasForma-Linux-amd64.deb
+caeac358ad831a03d08df48c607a5e6272b72be17061e136bebcf60be30b4bbb  yasforma-Android/YasForma-Android-DEBUG.apk

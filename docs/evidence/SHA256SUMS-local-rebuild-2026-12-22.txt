@@ -1,2 +1,2 @@
-b1ce5e6d8aa9f4eb6198f89e8d60010b1fdb66e9805437d56114d047f5c132e2  dist/release/YasForma-macOS-arm64.dmg
-00c3085e7a5bda74e163a13b163c6fa6a478da865a3674d13cde8d5f5be3e72a  android/app/build/outputs/apk/debug/app-debug.apk
+f42e2a7a9f1b2bf1eb80d0cc5b36159661687b2bd148cb071260d09f5f7fe73f  dist/release/YasForma-macOS-arm64.dmg
+0cf774af8709f43d6054be340aabab89092eba0aad97fcaeeda0fd3f1a5f3d9b  android/app/build/outputs/apk/debug/app-debug.apk

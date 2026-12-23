@@ -7,7 +7,7 @@
 - [ ] Windows uninstall removes only owned app entries; does not touch Documents or original files.
 - [ ] macOS DMG contains .app, launches on both Intel and Apple Silicon machines; Developer ID signing and Apple notarization verified.
 - [ ] Linux DEB installs on clean Ubuntu/Debian machine, launches without system Python, unregisters cleanly.
-- [ ] Android APK launches on emulator and physical device; supports correct SAF share, open, save and no internet permission. PDF lack clearly disclosed.
+- [ ] Android APK launches on emulator and physical device; supports correct SAF share, open, save; INTERNET is used only by the updater. PDF lack clearly disclosed.
 - [ ] Stable Android signing key is retained securely (never commit keystore).
 - [ ] Update checks correctly show installed, latest and offline/unavailable states; nothing executes from a remote URL.
 - [ ] Test failed conversion, cancellation, existing files, reparse/symlinks, empty directory, filesystem permissions, 1 GB source, path traversal, `.md` output loop.

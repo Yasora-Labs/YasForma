@@ -2,8 +2,8 @@
 Type=Application
 Name=YasForma
 Comment=Convert documents to Markdown locally
-Exec=YasForma %f
+Exec=YasForma %F
 Icon=yasforma
 Categories=Office;Utility;
 Terminal=false
-MimeType=text/plain;text/html;application/pdf;
+MimeType=application/epub+zip;application/json;application/pdf;application/vnd.ms-excel;application/vnd.ms-outlook;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/xml;application/zip;audio/mpeg;audio/x-wav;image/jpeg;image/png;text/csv;text/html;text/markdown;text/plain;

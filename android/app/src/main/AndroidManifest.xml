@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false" android:label="YasForma"
+    <!-- Network is used only by the in-app updater (GitHub Releases); document conversion never goes online. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Signature-level: only this app can post the installer status broadcast to itself. -->
+    <permission android:name="org.yasoralabs.yasforma.permission.UPDATE_STATUS" android:protectionLevel="signature" />
+    <uses-permission android:name="org.yasoralabs.yasforma.permission.UPDATE_STATUS" />
+    <application android:supportsRtl="true" android:allowBackup="false" android:label="YasForma"
         android:icon="@drawable/yasforma_icon" android:roundIcon="@drawable/yasforma_icon"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">

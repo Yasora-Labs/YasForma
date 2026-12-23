@@ -9,6 +9,7 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
@@ -17,6 +18,13 @@ from .converter import convert_one
 from .ollama import list_models, summarize_markdown, DEFAULT_MODEL
 from .paths import source_items
 from .settings import load_settings, save_settings
+from .widgets import (ACCENT, ACCENT_HOVER, ACCENT_TEXT, BG, BORDER, BORDER_STRONG, CARD_RADIUS, EDITOR_BG, HOVER, INNER_RADIUS,
+                      MUTED, RAISED, SECONDARY, SURFACE, TEXT, PillButton, RoundBox, has_arabic, mono_font, ui_font)
+from . import updater
+from .update_ui import UpdatePrompt, UpdatesDialog
+from . import openwith, rating
+from .rating_ui import RatingDialog
+from .settings import default_settings_path
 from .updates import latest_versions, RELEASES, installed_engine_version
 
 POLICY_LABELS = {
@@ -26,39 +34,23 @@ POLICY_LABELS = {
 }
 LABEL_TO_POLICY = {v: k for k, v in POLICY_LABELS.items()}
 
-# Jasmine Glass UI palette (cool studio ink neutrals + warm jasmine ivory & gold accent)
-BG = "#111317"
-SURFACE = "#181B21"
-RAISED = "#20242C"
-BORDER = "#2B303B"
-TEXT = "#F2F0EB"
-SECONDARY = "#A8ADB8"
-MUTED = "#787E8C"
-ACCENT = "#EAE4D7"
-ACCENT_HOVER = "#FAF7F2"
-ACCENT_TEXT = "#111317"
-GOLD = "#C89B3C"
-EDITOR_BG = "#14171D"
+
+NAV_BREAKPOINT = 720  # px; below this the nav bar sits at the bottom, otherwise it floats on top
 
 
-def _ui_font() -> str:
-    if sys.platform == "darwin":
-        return "SF Pro Text"
-    if sys.platform == "win32":
-        return "Segoe UI"
-    return "DejaVu Sans"
+def nav_placement(width: int) -> str:
+    return "top" if width >= NAV_BREAKPOINT else "bottom"
 
 
-def _mono_font() -> str:
-    if sys.platform == "darwin":
-        return "Menlo"
-    if sys.platform == "win32":
-        return "Consolas"
-    return "DejaVu Sans Mono"
+_ui_font, _mono_font = ui_font, mono_font
+
+
+def arabic_font() -> str:
+    return {"darwin": "Geeza Pro", "win32": "Segoe UI"}.get(sys.platform, "DejaVu Sans")
 
 
 class Studio:
-    def __init__(self, root: tk.Tk, initial_path: str | None = None):
+    def __init__(self, root: tk.Tk, initial_paths: list[str] | None = None):
         self.root = root
         self.sources: list[Path] = []
         self.row_paths: dict[str, Path] = {}
@@ -76,16 +68,23 @@ class Studio:
         self.counter = tk.StringVar(value="0 selected")
         self.preview_title = tk.StringVar(value="Markdown preview")
         self.root.title(f"YasForma {VERSION}")
-        self.root.geometry("1200x800")
-        self.root.minsize(1040, 720)
+        self.root.geometry("1280x800")
+        self.root.minsize(1160, 720)
         self.root.configure(bg=BG)
         self._icon()
         self._build()
         self._bind_drop_handlers()
-        if initial_path:
-            self.add_sources([Path(initial_path)])
+        self.data_dir = default_settings_path().parent
+        if sys.platform == "darwin":  # Finder 'Open With' / drop on the Dock icon arrive as an Apple event, not argv
+            self.root.createcommand("::tk::mac::OpenDocument", lambda *paths: self.open_paths(list(paths)))
+        if initial_paths:
+            self.open_paths(initial_paths)
+        self._poll_inbox()
         self.root.after(100, self._drain_events)
         self.root.protocol("WM_DELETE_WINDOW", self._close)
+        self._boot = updater.boot_state()
+        if not os.environ.get("YASFORMA_DISABLE_UPDATE_CHECK"):
+            self.root.after(1500, self._startup_update_tasks)
 
     def _icon(self) -> None:
         asset = Path(__file__).parent / "assets" / "yasforma.png"
@@ -109,7 +108,7 @@ class Studio:
             px = cx + 6.5 * math.cos(angle)
             py = cy + 6.5 * math.sin(angle)
             canvas.create_oval(px - 3.2, py - 3.2, px + 3.2, py + 3.2, fill=TEXT, outline="")
-        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=GOLD, outline="")
+        canvas.create_oval(cx - 2.6, cy - 2.6, cx + 2.6, cy + 2.6, fill=ACCENT, outline="")
         return canvas
 
     def _build(self) -> None:
@@ -125,75 +124,93 @@ class Studio:
         style.configure("CardMuted.TLabel", background=SURFACE, foreground=SECONDARY, font=(ui, 10))
         style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(ui, 16, "bold"))
         style.configure("Y.TButton", background=RAISED, foreground=TEXT, padding=(12, 6), borderwidth=0, font=(ui, 10))
-        style.map("Y.TButton", background=[("active", "#2A303B"), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
+        style.map("Y.TButton", background=[("active", HOVER), ("disabled", SURFACE)], foreground=[("disabled", MUTED)])
         style.configure("Accent.TButton", background=ACCENT, foreground=ACCENT_TEXT, padding=(16, 6), borderwidth=0, font=(ui, 10, "bold"))
-        style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", "#3A3D45")], foreground=[("disabled", MUTED)])
+        style.map("Accent.TButton", background=[("active", ACCENT_HOVER), ("disabled", BORDER)], foreground=[("disabled", MUTED)])
         style.configure("Y.TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=8)
         style.configure("Y.TCombobox", fieldbackground=RAISED, background=RAISED, foreground=TEXT, arrowcolor=TEXT, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, padding=6)
         style.map("Y.TCombobox", fieldbackground=[("readonly", RAISED)], foreground=[("readonly", TEXT)], selectbackground=[("readonly", RAISED)], selectforeground=[("readonly", TEXT)])
-        style.configure("Y.Horizontal.TProgressbar", background=GOLD, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=GOLD, darkcolor=GOLD, thickness=6)
-        style.configure("Y.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT, rowheight=28, borderwidth=0, font=(ui, 9))
+        style.configure("Y.Horizontal.TProgressbar", background=ACCENT, troughcolor=SURFACE, bordercolor=BORDER, lightcolor=ACCENT, darkcolor=ACCENT, thickness=6)
+        style.configure("Y.Treeview", background=EDITOR_BG, fieldbackground=EDITOR_BG, foreground=TEXT, rowheight=32, borderwidth=0, bordercolor=EDITOR_BG, lightcolor=EDITOR_BG, darkcolor=EDITOR_BG, font=(ui, 9))
         style.configure("Y.Treeview.Heading", background=RAISED, foreground=SECONDARY, borderwidth=0, padding=(8, 6), font=(ui, 9, "bold"))
-        style.map("Y.Treeview", background=[("selected", "#2A303B")], foreground=[("selected", TEXT)])
+        style.map("Y.Treeview", background=[("selected", HOVER)], foreground=[("selected", TEXT)])
         style.configure("Y.TPanedwindow", background=BG)
 
-        root_frame = ttk.Frame(self.root, style="Y.TFrame", padding=(24, 20))
+        root_frame = tk.Frame(self.root, bg=BG, padx=40, pady=16)
         root_frame.pack(fill="both", expand=True)
+        self.root_frame = root_frame
 
-        header = ttk.Frame(root_frame, style="Y.TFrame")
-        header.pack(fill="x", pady=(0, 16))
-        self._draw_jasmine_mark(header).pack(side="left", padx=(0, 12))
-        title_col = ttk.Frame(header, style="Y.TFrame")
-        title_col.pack(side="left", fill="x", expand=True)
-        ttk.Label(title_col, text="YasForma", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(
-            title_col,
-            text=f"Local conversion · MarkItDown {installed_engine_version()}",
-            style="Secondary.TLabel",
-        ).pack(anchor="w", pady=(2, 0))
-        ttk.Button(header, text="Check updates", style="Y.TButton", command=self._check_updates).pack(side="right")
+        # Floating glass pill: mark + name, then icon+label tabs (YasMemora). Top centre on desktop, bottom on narrow windows.
+        self.nav = RoundBox(root_frame, radius=28, fill=SURFACE, outline=BORDER, pad=(16, 8), fit=True)
+        nav_in = self.nav.inner
+        self.nav_mark = self._draw_jasmine_mark(nav_in)
+        self.nav_mark.configure(bg=SURFACE)
+        self.nav_mark.pack(side="left", padx=(0, 10))
+        tk.Label(nav_in, text="YasForma", bg=SURFACE, fg=TEXT, font=(ui, 14)).pack(side="left", padx=(0, 20))
+        self.nav_tabs = {}
+        for name, icon in (("Convert", "convert"), ("Preview", "doc")):
+            btn = PillButton(nav_in, name, command=lambda n=name: self._select_nav(n), icon=icon, variant="tab", bg=SURFACE, height=36)
+            btn.pack(side="left", padx=2)
+            self.nav_tabs[name] = btn
+        self.nav_side = ""
+        self.root.bind("<Configure>", self._place_nav, add="+")
 
-        panes = tk.PanedWindow(root_frame, orient="horizontal", bg=BG, bd=0, sashwidth=8, sashrelief="flat", opaqueresize=True)
+        header = tk.Frame(root_frame, bg=BG)
+        header.pack(fill="x", pady=(16, 12))
+        title_row = tk.Frame(header, bg=BG)
+        title_row.pack(fill="x")
+        tk.Label(title_row, text="Convert documents", bg=BG, fg=TEXT, font=(ui, 32)).pack(side="left")
+        PillButton(title_row, "Updates", command=self._check_updates, icon="download", bg=BG).pack(side="right", anchor="s", pady=(0, 4))
+        PillButton(title_row, "Rate", command=lambda: RatingDialog(self), bg=BG).pack(side="right", anchor="s", pady=(0, 4), padx=(0, 8))
+        tk.Label(header, text=f"Local conversion with MarkItDown {installed_engine_version()}. Your files never leave this device.",
+                 bg=BG, fg=MUTED, font=(ui, 13)).pack(anchor="w", pady=(4, 0))
+
+        self.panes = panes = tk.PanedWindow(root_frame, orient="horizontal", bg=BG, bd=0, sashwidth=16, sashrelief="flat", opaqueresize=True)
         panes.pack(fill="both", expand=True)
 
-        left = ttk.Frame(panes, style="Y.TFrame", padding=(0, 0, 12, 0))
-        right = tk.Frame(panes, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1, padx=16, pady=12)
+        left_card = RoundBox(panes, pad=(24, 16))
+        right_card = RoundBox(panes, pad=(24, 16))
+        left, right = left_card.inner, right_card.inner
         # Pane floors keep every toolbar button readable at the smallest window size.
-        panes.add(left, minsize=580, stretch="always", width=640)
-        panes.add(right, minsize=340, stretch="always")
+        panes.add(left_card, minsize=640, stretch="always", width=680)
+        panes.add(right_card, minsize=420, stretch="always")
 
-        actions = ttk.Frame(left, style="Y.TFrame")
+        self._place_nav()
+        self._select_nav("Convert", focus=False)
+        actions = tk.Frame(left, bg=SURFACE)
         actions.pack(fill="x", pady=(0, 12))
-        ttk.Button(actions, text="Add files", width=10, style="Y.TButton", command=self._select_files).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Add folder", width=10, style="Y.TButton", command=self._select_folder).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Remove", width=10, style="Y.TButton", command=self._remove_selected).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Clear done", width=10, style="Y.TButton", command=self._clear_done).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Clear", width=10, style="Y.TButton", command=self._clear).pack(side="left")
+        for label, icon, cmd in (("Add files", "plus", self._select_files), ("Add folder", "folder", self._select_folder),
+                                 ("Remove", "minus", self._remove_selected), ("Clear done", "check", self._clear_done), ("Clear", "x", self._clear)):
+            PillButton(actions, label, command=cmd, icon=icon, height=36).pack(side="left", padx=(0, 8))
 
-        table_box = tk.Frame(left, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
-        table_box.pack(fill="both", expand=True)
+        table_card = RoundBox(left, radius=INNER_RADIUS, fill=EDITOR_BG, outline=BORDER, bg=SURFACE, pad=(4, 4))
+        table_card.pack(fill="both", expand=True)
         columns = ("name", "type", "status", "location")
-        self.table = ttk.Treeview(table_box, columns=columns, show="headings", style="Y.Treeview", height=8)
+        self.table = ttk.Treeview(table_card.inner, columns=columns, show="headings", style="Y.Treeview", height=2)
         for key, heading, width in [
             ("name", "Name", 180),
             ("type", "Kind", 64),
             ("status", "Status", 92),
             ("location", "Folder", 220),
         ]:
-            self.table.heading(key, text=heading)
-            self.table.column(key, width=width, minwidth=56, stretch=key == "location")
+            self.table.heading(key, text=heading, anchor="w")
+            self.table.column(key, width=width, minwidth=56, stretch=key == "location", anchor="w")
         self.table.pack(fill="both", expand=True)
         self.table.bind("<<TreeviewSelect>>", self._on_select_row)
 
-        outrow = ttk.Frame(left, style="Y.TFrame")
+        outrow = tk.Frame(left, bg=SURFACE)
         outrow.pack(fill="x", pady=(12, 8))
-        ttk.Label(outrow, text="Output", style="Secondary.TLabel").pack(side="left", padx=(0, 12))
-        ttk.Entry(outrow, textvariable=self.output, style="Y.TEntry").pack(side="left", fill="x", expand=True, padx=(0, 8))
-        ttk.Button(outrow, text="Browse", width=10, style="Y.TButton", command=self._browse_output).pack(side="left")
+        tk.Label(outrow, text="Output", bg=SURFACE, fg=SECONDARY, font=(ui, 11)).pack(side="left", padx=(0, 12))
+        PillButton(outrow, "Browse", command=self._browse_output, icon="folder", height=36).pack(side="right")
+        out_box = RoundBox(outrow, radius=18, fill=RAISED, outline=BORDER, bg=SURFACE, pad=(14, 6))
+        out_box.configure(height=36)
+        out_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        tk.Entry(out_box.inner, textvariable=self.output, bg=RAISED, fg=TEXT, insertbackground=TEXT, relief="flat",
+                 highlightthickness=0, font=(ui, 11)).pack(fill="x", expand=True)
 
-        toggles = ttk.Frame(left, style="Y.TFrame")
+        toggles = tk.Frame(left, bg=SURFACE)
         toggles.pack(fill="x", pady=(0, 12))
-        ttk.Label(toggles, text="Existing files", style="Secondary.TLabel").pack(side="left", padx=(0, 10))
+        tk.Label(toggles, text="Existing files", bg=SURFACE, fg=SECONDARY, font=(ui, 11)).pack(side="left", padx=(0, 12))
         policy_box = ttk.Combobox(
             toggles,
             textvariable=self.collision_policy,
@@ -207,64 +224,73 @@ class Studio:
 
         self.progress = ttk.Progressbar(left, style="Y.Horizontal.TProgressbar", mode="determinate")
         self.progress.pack(fill="x", pady=(0, 8))
-        status_row = ttk.Frame(left, style="Y.TFrame")
+        status_row = tk.Frame(left, bg=SURFACE)
         status_row.pack(fill="x", pady=(0, 12))
-        ttk.Label(status_row, textvariable=self.status, style="Muted.TLabel").pack(side="left")
-        ttk.Label(status_row, textvariable=self.counter, style="Muted.TLabel").pack(side="right")
+        tk.Label(status_row, textvariable=self.status, bg=SURFACE, fg=MUTED, font=(ui, 10)).pack(side="left")
+        tk.Label(status_row, textvariable=self.counter, bg=SURFACE, fg=MUTED, font=(ui, 10)).pack(side="right")
 
-        control = ttk.Frame(left, style="Y.TFrame")
+        control = tk.Frame(left, bg=SURFACE)
         control.pack(fill="x", pady=(0, 12))
-        self.convert_button = ttk.Button(control, text="Convert to Markdown", style="Accent.TButton", command=self._start)
+        self.convert_button = PillButton(control, "Convert to Markdown", command=self._start, icon="convert", variant="accent")
         self.convert_button.pack(side="left", padx=(0, 8))
-        self.retry_button = ttk.Button(control, text="Retry failed", width=12, style="Y.TButton", command=self._retry_failed, state="disabled")
+        self.retry_button = PillButton(control, "Retry failed", command=self._retry_failed, icon="retry")
         self.retry_button.pack(side="left", padx=(0, 8))
-        self.cancel_button = ttk.Button(control, text="Cancel", width=12, style="Y.TButton", command=self.cancel.set, state="disabled")
+        self.retry_button.configure(state="disabled")
+        self.cancel_button = PillButton(control, "Cancel", command=self.cancel.set, icon="x")
         self.cancel_button.pack(side="left", padx=(0, 8))
-        ttk.Button(control, text="Open output", width=12, style="Y.TButton", command=self._open_output).pack(side="left")
+        self.cancel_button.configure(state="disabled")
+        PillButton(control, "Open output", command=self._open_output, icon="folder").pack(side="left")
 
-        log_box = tk.Frame(left, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
-        log_box.pack(fill="both", expand=False)
-        self.log = tk.Text(
-            log_box,
-            height=5,
-            bg=EDITOR_BG,
-            fg=SECONDARY,
-            insertbackground=TEXT,
-            relief="flat",
-            font=(mono, 9),
-            wrap="word",
-            padx=12,
-            pady=8,
-        )
+        log_card = RoundBox(left, radius=INNER_RADIUS, fill=EDITOR_BG, outline=BORDER, bg=SURFACE, pad=(12, 8))
+        log_card.pack(fill="both", expand=False)
+        log_card.configure(height=72)
+        log_card.pack_propagate(False)
+        self.log = tk.Text(log_card.inner, height=3, bg=EDITOR_BG, fg=SECONDARY, insertbackground=TEXT, relief="flat",
+                           highlightthickness=0, font=(mono, 9), wrap="word", padx=0, pady=0)
         self.log.pack(fill="both", expand=True)
         self.log.configure(state="disabled")
+        # Re-pack bottom-up so a short window squeezes the queue table, never the controls and log.
+        for w in (log_card, control, status_row, self.progress, toggles, outrow):
+            info = w.pack_info()
+            w.pack_forget()
+            w.pack(side="bottom", fill=info["fill"], expand=info["expand"], pady=info["pady"])
+        table_card.pack_forget()
+        table_card.pack(fill="both", expand=True)
         self._log("Ready. Add files or a folder to begin.")
 
-        preview_bar = ttk.Frame(right, style="Card.TFrame")
-        preview_bar.pack(fill="x", pady=(0, 8))
-        ttk.Label(preview_bar, textvariable=self.preview_title, style="CardMuted.TLabel").pack(anchor="w", pady=(0, 8))
-        preview_actions = ttk.Frame(preview_bar, style="Card.TFrame")
+        preview_bar = tk.Frame(right, bg=SURFACE)
+        preview_bar.pack(fill="x", pady=(0, 16))
+        tk.Label(preview_bar, textvariable=self.preview_title, bg=SURFACE, fg=TEXT, font=(ui, 16)).pack(anchor="w", pady=(0, 12))
+        preview_actions = tk.Frame(preview_bar, bg=SURFACE)
         preview_actions.pack(fill="x")
-        self.save_preview_btn = ttk.Button(preview_actions, text="Save edits", width=10, style="Y.TButton", command=self._save_preview, state="disabled")
-        self.save_preview_btn.pack(side="right")
-        ttk.Button(preview_actions, text="Copy", width=10, style="Y.TButton", command=self._copy_preview).pack(side="right", padx=(0, 8))
-        ttk.Button(preview_actions, text="Summarize", width=10, style="Y.TButton", command=self._summarize_preview).pack(side="right", padx=(0, 8))
+        for label, icon, cmd in (("Summarize", "sparkle", self._summarize_preview), ("Copy", "copy", self._copy_preview)):
+            PillButton(preview_actions, label, command=cmd, icon=icon, height=36).pack(side="left", padx=(0, 8))
+        self.save_preview_btn = PillButton(preview_actions, "Save edits", command=self._save_preview, icon="save", height=36)
+        self.save_preview_btn.pack(side="left")
+        self.save_preview_btn.configure(state="disabled")
 
-        editor_box = tk.Frame(right, bg=EDITOR_BG, highlightbackground=BORDER, highlightthickness=1)
-        editor_box.pack(fill="both", expand=True)
-        self.editor = tk.Text(
-            editor_box,
-            bg=EDITOR_BG,
-            fg=TEXT,
-            insertbackground=TEXT,
-            relief="flat",
-            font=(mono, 10),
-            wrap="word",
-            padx=12,
-            pady=12,
-        )
+        editor_card = RoundBox(right, radius=INNER_RADIUS, fill=EDITOR_BG, outline=BORDER, bg=SURFACE, pad=(16, 12))
+        editor_card.pack(fill="both", expand=True)
+        self.editor = tk.Text(editor_card.inner, bg=EDITOR_BG, fg=TEXT, insertbackground=TEXT, relief="flat", highlightthickness=0,
+                              font=(mono, 11), wrap="word", padx=0, pady=0, spacing3=4)
+        self.editor.tag_configure("arabic", justify="right", font=(arabic_font(), 13))
         self.editor.pack(fill="both", expand=True)
         self.editor.insert("1.0", "Converted Markdown will appear here for review and editing.\n\nOriginal source files are never modified.")
+
+    def _place_nav(self, _event: object = None) -> None:
+        side = nav_placement(self.root.winfo_width())
+        if side == self.nav_side:
+            return
+        self.nav_side = side
+        self.nav.pack_forget()
+        # Re-anchor against the heading so the pill lands first (top) or last (bottom).
+        self.nav.pack(side=side, **({"before": self.root_frame.winfo_children()[1]} if side == "top" else {"pady": (16, 0)}))
+
+    def _select_nav(self, name: str, focus: bool = True) -> None:
+        for key, btn in self.nav_tabs.items():
+            btn.set_active(key == name)
+        if focus:
+            (self.table if name == "Convert" else self.editor).focus_set()
 
     def _bind_drop_handlers(self) -> None:
         if sys.platform == "darwin":
@@ -320,6 +346,9 @@ class Studio:
         self.preview_title.set(md_path.name)
         self.editor.delete("1.0", "end")
         self.editor.insert("1.0", content)
+        for n, line in enumerate(content.splitlines(), 1):
+            if has_arabic(line):
+                self.editor.tag_add("arabic", f"{n}.0", f"{n}.end")
         self.save_preview_btn.configure(state="normal")
 
     def _on_select_row(self, _event: object = None) -> None:
@@ -384,6 +413,38 @@ class Studio:
                 self.row_status[iid] = "Queued"
         self.counter.set(f"{len(self.sources)} selected")
         self._update_retry_state()
+
+    def open_paths(self, raw_paths: list[str]) -> None:
+        """Files handed over by the OS (argv, Apple event, second launch). Validated; queued, never executed."""
+        good, problems = [], []
+        for raw in raw_paths:
+            path, why = openwith.accept_path(raw)
+            (good.append(path) if path else problems.append(why))
+        if self.busy and good:
+            problems.append("A conversion is running; open the file again when it finishes")
+            good = []
+        if good:
+            self.add_sources(good)
+            self._select_nav("Convert", focus=False)
+        if problems:
+            self.status.set(problems[0])
+            self._log("; ".join(problems))
+        elif good:
+            self.status.set(f"Opened {len(good)} item(s) from the system; press Convert")
+        self.root.deiconify()
+        self.root.lift()
+
+    def _poll_inbox(self) -> None:
+        """Heartbeat tells later launches to forward their files here instead of starting another window."""
+        try:
+            openwith.heartbeat(self.data_dir)
+            raw = openwith.drain(self.data_dir)
+            if raw:
+                self.open_paths(raw)
+        except OSError:
+            pass
+        if self.root.winfo_exists():
+            self.root.after(500, self._poll_inbox)
 
     def _remove_selected(self) -> None:
         if self.busy:
@@ -559,6 +620,10 @@ class Studio:
                     self._update_retry_state()
                     if last_str:
                         self._load_preview(Path(last_str))
+                    if converted and rating.should_prompt(self.settings):
+                        self.settings["rating_prompted"] = VERSION  # once per version, even if dismissed
+                        self._persist_settings()
+                        self.root.after(800, lambda: RatingDialog(self, prompt=True))
                 elif kind == "updates":
                     info = payload
                     offline = info["app_latest"] == "unavailable" and info["engine_latest"] == "unavailable"
@@ -572,6 +637,15 @@ class Studio:
                     )
                     if open_page:
                         webbrowser.open(RELEASES)
+                elif kind == "update_result":
+                    result, manual, token, then = payload
+                    if result.status != "offline":
+                        self.settings["update_last_check"] = time.time()
+                        self._persist_settings()
+                    if then:
+                        then(result)
+                    if updater.worth_proposing(result, self.settings, manual):
+                        UpdatePrompt(self, result, token)
                 elif kind == "error":
                     messagebox.showerror("Update check", str(payload))
                 elif kind == "ollama":
@@ -603,8 +677,23 @@ class Studio:
             messagebox.showerror("Open folder", str(exc))
 
     def _check_updates(self) -> None:
-        self.status.set("Checking GitHub releases and PyPI...")
-        threading.Thread(target=lambda: self.events.put(("updates", latest_versions())), daemon=True).start()
+        UpdatesDialog(self)
+
+    def _startup_update_tasks(self) -> None:
+        if self._boot == "rollback_offer" and messagebox.askyesno(
+                "Update", "YasForma did not start cleanly after the last update.\n\nRestore your settings from the backup made before updating?"):
+            updater.rollback_data()
+            self.settings = load_settings()
+        self.root.after(3000, updater.mark_started_ok if self._boot != "rollback_offer" else (lambda: None))
+        if updater.should_check(self.settings):
+            self.run_update_check(manual=False)
+
+    def run_update_check(self, manual: bool, then=None) -> None:
+        """Background GitHub check; results come back through the event queue. Auto checks are silent on failure."""
+        token, beta = updater.get_token(), self.settings["update_beta"]
+        def work() -> None:
+            self.events.put(("update_result", (updater.check_latest(token, beta), manual, token, then)))
+        threading.Thread(target=work, daemon=True).start()
 
     def _close(self) -> None:
         if self.busy:
@@ -620,8 +709,8 @@ def main() -> None:
     parser.add_argument("--convert", metavar="PATH", help="Select a local file or folder from the Explorer context menu")
     parser.add_argument("--smoke-test", nargs=2, metavar=("INPUT", "OUTPUT"), help="Headless bundled-engine conversion test")
     parser.add_argument("--engine-version", action="store_true", help="Print the packaged MarkItDown version")
-    parser.add_argument("path", nargs="?", help="Optional document opened from the operating system")
-    args = parser.parse_args()
+    parser.add_argument("paths", nargs="*", help="Documents opened from the operating system ('Open with')")
+    args, _unknown = parser.parse_known_args()  # tolerate OS-added flags such as macOS -psn_*
     if args.engine_version:
         print(installed_engine_version())
         return
@@ -635,6 +724,9 @@ def main() -> None:
             print(f"YASFORMA_SMOKE_TEST_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
             raise SystemExit(1)
         return
+    paths = [os.path.abspath(p) for p in ([args.convert] if args.convert else []) + args.paths]
+    if paths and not os.environ.get("YASFORMA_NO_FORWARD") and openwith.forward(paths, default_settings_path().parent):
+        return  # an instance is already running and will open them
     root = tk.Tk()
-    Studio(root, args.convert or args.path)
+    Studio(root, paths)
     root.mainloop()

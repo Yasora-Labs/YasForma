@@ -1,9 +1,11 @@
 """MarkItDown-powered local file converter (not a reimplementation of Microsoft code)."""
 from __future__ import annotations
+import io
 import os
 from pathlib import Path
 from typing import Callable
 import uuid
+import zipfile
 
 
 VALID_COLLISION_POLICIES = {"skip", "suffix", "overwrite"}
@@ -26,16 +28,54 @@ def resolve_destination(destination: Path, policy: str = "skip") -> Path | None:
 
 
 _ZIP_EXT = {".docx", ".pptx", ".xlsx", ".epub", ".zip"}
+_ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+MAX_ZIP_ENTRIES = 500
+MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_ZIP_RATIO = 100.0
+MAX_ZIP_DEPTH = 2
+
+
+def _check_zip_limits(zf: zipfile.ZipFile, label: str, depth: int = 0) -> None:
+    if depth > MAX_ZIP_DEPTH:
+        raise ValueError(f"ZIP nesting depth limit exceeded in {label}")
+    infos = zf.infolist()
+    if len(infos) > MAX_ZIP_ENTRIES:
+        raise ValueError(f"Too many archive entries in {label} ({len(infos)} > {MAX_ZIP_ENTRIES})")
+    total_uncompressed = 0
+    for info in infos:
+        total_uncompressed += info.file_size
+        if total_uncompressed > MAX_ZIP_TOTAL_BYTES:
+            raise ValueError(f"Archive uncompressed size limit exceeded in {label}")
+        if info.compress_size > 0 and (info.file_size / info.compress_size) > MAX_ZIP_RATIO and info.file_size > 1024 * 1024:
+            raise ValueError(f"Suspicious compression ratio in {label}: {info.filename}")
+        if info.filename.lower().endswith(".zip") and info.file_size <= MAX_ZIP_TOTAL_BYTES:
+            if depth >= MAX_ZIP_DEPTH:
+                raise ValueError(f"ZIP nesting depth limit exceeded in {label}")
+            with zf.open(info, "r") as nested_fh:
+                nested_bytes = nested_fh.read(MAX_ZIP_TOTAL_BYTES + 1)
+            if len(nested_bytes) > MAX_ZIP_TOTAL_BYTES:
+                raise ValueError(f"Nested archive size limit exceeded in {label}")
+            try:
+                with zipfile.ZipFile(io.BytesIO(nested_bytes), "r") as nested_zf:
+                    _check_zip_limits(nested_zf, f"{label}:{info.filename}", depth + 1)
+            except zipfile.BadZipFile:
+                pass
 
 
 def check_well_formed(source: Path) -> None:
-    """Reject corrupt binary files; MarkItDown would otherwise silently emit the raw bytes as text."""
+    """Reject corrupt binary files and zip-bombs before invoking MarkItDown."""
     ext = source.suffix.lower()
     with source.open("rb") as handle:
         head = handle.read(1024)
-    if ext in _ZIP_EXT and not head.startswith(b"PK"):
-        raise ValueError(f"Malformed {ext} file (not a valid ZIP container): {source.name}")
-    if ext == ".pdf" and b"%PDF-" not in head:
+    if ext in _ZIP_EXT:
+        if not head.startswith(_ZIP_MAGIC):
+            raise ValueError(f"Malformed {ext} file (not a valid ZIP container): {source.name}")
+        try:
+            with zipfile.ZipFile(source, "r") as zf:
+                _check_zip_limits(zf, source.name)
+        except zipfile.BadZipFile as exc:
+            raise ValueError(f"Malformed {ext} file (corrupt ZIP archive): {source.name}") from exc
+    if ext == ".pdf" and not head.startswith(b"%PDF-"):
         raise ValueError(f"Malformed PDF file (missing %PDF header): {source.name}")
 
 
